@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useDebouncedValue } from '@/lib/use-debounce';
 import { Search, Eye, RotateCcw, ReceiptIndianRupee as Receipt, Printer } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Input, Select } from '@/components/ui/card';
@@ -44,23 +45,31 @@ export default function InvoicesPage() {
     }
   };
 
+  // Always read the latest filters (the old callback kept a stale search value, so search did nothing).
+  const filtersRef = useRef({ search, paymentStatus });
+  filtersRef.current = { search, paymentStatus };
+  const requestSeq = useRef(0);
+
   const fetchInvoices = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setIsLoading(true);
     setLoadError(null);
     try {
-      const data = await api.get('/invoices', { search, paymentStatus, limit: 100 });
-      setInvoices(asList(data, 'invoices'));
+      const { search: term, paymentStatus: status } = filtersRef.current;
+      const data = await api.get('/invoices', { search: term.trim(), paymentStatus: status, limit: 100 });
+      if (seq === requestSeq.current) setInvoices(asList(data, 'invoices'));
     } catch (err: any) {
-      setLoadError(err.message);
+      if (seq === requestSeq.current) setLoadError(err.message);
     } finally {
-      setIsLoading(false);
+      if (seq === requestSeq.current) setIsLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paymentStatus]);
+  }, []);
 
+  // Search as you type (debounced); the Search button / Enter still searches immediately.
+  const debouncedSearch = useDebouncedValue(search, 350);
   useEffect(() => {
     fetchInvoices();
-  }, [fetchInvoices]);
+  }, [debouncedSearch, paymentStatus, fetchInvoices]);
 
   const handleViewInvoice = async (inv: Invoice) => {
     setSelectedInvoice(inv);

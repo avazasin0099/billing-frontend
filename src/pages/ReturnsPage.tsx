@@ -12,8 +12,11 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { Invoice } from '@/types';
 import { posAudio } from '@/lib/sound';
 import { NumberInput } from '@/components/ui/number-input';
+import { useSession } from '@/lib/session';
 
 export default function ReturnsPage() {
+  // The server only lets OWNER / MANAGER issue credit notes.
+  const { isManager } = useSession();
   const [invoiceNumberQuery, setInvoiceNumberQuery] = useState('');
   const [foundInvoice, setFoundInvoice] = useState<Invoice | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -267,9 +270,18 @@ export default function ReturnsPage() {
                       <p className="text-xs text-fg-muted">Estimated refund (incl. GST)</p>
                       <p className="text-xl font-semibold text-fg tabular-nums">{formatCurrency(estimatedRefund)}</p>
                     </div>
-                    <Button onClick={handleSubmitReturn} isLoading={isSubmittingReturn} disabled={totalItemsToReturn === 0}>
-                      <PackageCheck /> Issue credit note
-                    </Button>
+                    <div className="flex flex-col items-start gap-1 sm:items-end">
+                      <Button
+                        onClick={handleSubmitReturn}
+                        isLoading={isSubmittingReturn}
+                        disabled={totalItemsToReturn === 0 || !isManager}
+                      >
+                        <PackageCheck /> Issue credit note
+                      </Button>
+                      {!isManager && (
+                        <p className="text-xs text-fg-muted">Only an owner or manager can issue a credit note.</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </Card>

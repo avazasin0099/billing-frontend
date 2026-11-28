@@ -95,13 +95,17 @@ export default function PurchasesPage() {
 
   const handleOpenEditPurchase = async (purchase: Purchase) => {
     try {
-      const full = await loadFull(purchase);
+      // Always load the full record: it carries the lines and the original payment method.
+      const res = await api.get(`/purchases/${purchase.id}`);
+      const full: Purchase = res?.purchase || res || purchase;
       setEditingPurchase(full);
       setSupplierId(full.supplierId);
       setSupplierInvoiceNumber(full.supplierInvoiceNumber || '');
       setPurchaseDate(full.purchaseDate ? String(full.purchaseDate).slice(0, 10) : localIsoDate());
       setPaidAmount(Number(full.paidAmount) || '');
-      setPaymentMethod('BANK_TRANSFER');
+      const storedMethod = (full as any).paymentMethod as string | undefined;
+      const validMethods: PayMethod[] = ['BANK_TRANSFER', 'CASH', 'CHEQUE', 'UPI'];
+      setPaymentMethod(validMethods.includes(storedMethod as PayMethod) ? (storedMethod as PayMethod) : 'BANK_TRANSFER');
       setNotes(full.notes || '');
       setItemRows(
         full.lines?.length

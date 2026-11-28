@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { KeyRound, Mail, Lock, ArrowRight, CircleAlert } from 'lucide-react';
+import { KeyRound, Mail, Lock, ArrowRight, CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/card';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Tabs } from '@/components/ui/page';
 import { BrandMark } from '@/components/layout/sidebar';
 import { api } from '@/services/api-client';
@@ -16,6 +17,7 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -129,9 +131,8 @@ export default function LoginPage() {
                 autoComplete="username"
                 autoFocus
               />
-              <Input
+              <PasswordInput
                 label="Password"
-                type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -148,9 +149,10 @@ export default function LoginPage() {
                 <label htmlFor="counter-pin" className="mb-1.5 block text-sm font-medium text-fg">
                   Counter PIN
                 </label>
+                <div className="relative">
                 <input
                   id="counter-pin"
-                  type="password"
+                  type={showPin ? 'text' : 'password'}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
@@ -160,6 +162,16 @@ export default function LoginPage() {
                   aria-describedby="counter-pin-hint"
                   className="h-14 w-full rounded-control border border-border-strong bg-surface text-center font-mono text-2xl tracking-[0.5em] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPin((v) => !v)}
+                  aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                  title={showPin ? 'Hide PIN' : 'Show PIN'}
+                  className="absolute inset-y-0 right-2 my-auto flex size-10 items-center justify-center rounded-control text-fg-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-5"
+                >
+                  {showPin ? <EyeOff /> : <Eye />}
+                </button>
+                </div>
                 <p id="counter-pin-hint" className="mt-1.5 text-xs text-fg-subtle">
                   4–6 digits, set by the shop owner for this counter.
                 </p>

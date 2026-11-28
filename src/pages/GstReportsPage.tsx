@@ -9,6 +9,8 @@ import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/
 import { api } from '@/services/api-client';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { localIsoDate } from '@/offline/pending-operations';
+import { downloadExcel, excelNumber as n, type SheetRow } from '@/lib/export-excel';
+import { toast } from '@/components/ui/toast';
 
 /** First and last calendar day (YYYY-MM-DD) of a YYYY-MM month. */
 const monthRange = (ym: string) => {
@@ -41,15 +43,57 @@ export default function GstReportsPage() {
     fetchGst();
   }, [fetchGst]);
 
-  const handleDownloadJson = () => {
+  const [isExporting, setIsExporting] = useState(false);
+  const handleDownloadExcel = async () => {
     if (!gstData) return;
-    const blob = new Blob([JSON.stringify({ period: selectedMonth, ...gstData }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `BillPro-GST-summary-${selectedMonth}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    setIsExporting(true);
+    try {
+      const sum = gstData.summary || {};
+      const summary: SheetRow[] = [
+        { Particular: 'Return period', Value: selectedMonth },
+        { Particular: 'Total invoices', Value: Number(sum.totalInvoices) || 0 },
+        { Particular: 'B2B invoices', Value: Number(sum.b2bCount) || 0 },
+        { Particular: 'B2C invoices', Value: Number(sum.b2cCount) || 0 },
+        { Particular: 'Taxable value', Value: n(sum.totalTaxableValue) },
+        { Particular: 'CGST', Value: n(sum.totalCgst) },
+        { Particular: 'SGST', Value: n(sum.totalSgst) },
+        { Particular: 'IGST', Value: n(sum.totalIgst) },
+        { Particular: 'Cess', Value: n(sum.totalCess) },
+        { Particular: 'Total tax liability', Value: n(sum.totalTaxLiability) },
+      ];
+      const rateWise: SheetRow[] = Object.entries((gstData.rateWiseBreakdown || {}) as Record<string, any>).map(([rate, r]) => ({
+        'GST rate': rate,
+        'Taxable value': n(r.taxable),
+        CGST: n(r.cgst),
+        SGST: n(r.sgst),
+        IGST: n(r.igst),
+        Cess: n(r.cess),
+        'Total tax': n(Number(r.cgst) + Number(r.sgst) + Number(r.igst) + Number(r.cess || 0)),
+      }));
+      const invoiceRows = (list: any[] = []): SheetRow[] =>
+        list.map((inv) => ({
+          'Invoice no.': inv.invoiceNumber,
+          Date: inv.invoiceDate ? String(inv.invoiceDate).slice(0, 10) : '',
+          Customer: inv.customer?.name || 'Walk-in',
+          GSTIN: inv.customer?.gstin || '',
+          'Taxable value': n(inv.taxableAmount),
+          CGST: n(inv.cgstAmount),
+          SGST: n(inv.sgstAmount),
+          IGST: n(inv.igstAmount),
+          Cess: n(inv.cessAmount),
+          'Invoice total': n(inv.totalAmount),
+        }));
+      await downloadExcel(`BillPro-GST-summary-${selectedMonth}.xlsx`, {
+        Summary: summary,
+        'Rate-wise': rateWise,
+        'B2B invoices': invoiceRows(gstData.b2bInvoices),
+        'B2C invoices': invoiceRows(gstData.b2cInvoices),
+      });
+    } catch (err: any) {
+      toast.error('Could not create the Excel file', err?.message);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const s = gstData?.summary;
@@ -62,8 +106,8 @@ export default function GstReportsPage() {
           title="GST reports"
           description="Monthly outward supplies and tax liability, for your CA or GST filing."
           actions={
-            <Button variant="secondary" onClick={handleDownloadJson} disabled={!gstData || isLoading}>
-              <Download /> Download summary (JSON)
+            <Button variant="secondary" onClick={handleDownloadExcel} isLoading={isExporting} disabled={!gstData || isLoading}>
+              <Download /> Download summary (Excel)
             </Button>
           }
         />

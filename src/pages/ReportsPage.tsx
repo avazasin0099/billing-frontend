@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, TrendingUp, PieChart, IndianRupee, Banknote, Smartphone, CreditCard, Landmark, FileText, BookUser, CircleEllipsis, Info } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, BarChart3, TrendingUp, PieChart, IndianRupee, Banknote, Smartphone, CreditCard, Landmark, FileText, BookUser, CircleEllipsis, Info } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, Input } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
@@ -9,6 +9,8 @@ import { api } from '@/services/api-client';
 import { formatCurrency } from '@/lib/utils';
 import { localIsoDate } from '@/offline/pending-operations';
 import { useSession } from '@/lib/session';
+import { downloadExcel, excelNumber as n, type SheetRow } from '@/lib/export-excel';
+import { toast } from '@/components/ui/toast';
 
 const TENDER: Record<string, { label: string; Icon: React.ElementType }> = {
   CASH: { label: 'Cash', Icon: Banknote },
@@ -31,7 +33,12 @@ export default function ReportsPage() {
 
   const rangeError = startDate && endDate && startDate > endDate ? 'Start date must be on or before the end date' : undefined;
 
+  // Read the latest dates (the old callback froze them at today's date, so "Show report" ignored the range).
+  const rangeRef = useRef({ startDate, endDate, rangeError });
+  rangeRef.current = { startDate, endDate, rangeError };
+
   const fetchReports = useCallback(async () => {
+    const { startDate, endDate, rangeError } = rangeRef.current;
     if (rangeError) return;
     setIsLoading(true);
     setLoadError(null);
@@ -50,7 +57,6 @@ export default function ReportsPage() {
     } finally {
       setIsLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOwner]);
 
   useEffect(() => {
@@ -59,10 +65,71 @@ export default function ReportsPage() {
 
   const collections = Object.entries((salesData?.paymentMethodTotals || {}) as Record<string, number>);
 
+  const [isExporting, setIsExporting] = useState(false);
+  const handleDownloadExcel = async () => {
+    if (!salesData) return;
+    setIsExporting(true);
+    try {
+      const summary: SheetRow[] = [
+        { Particular: 'Period', Value: `${startDate} to ${endDate}` },
+        { Particular: 'Bills issued', Value: Number(salesData.totalInvoices) || 0 },
+        { Particular: 'Sales (incl. GST)', Value: n(salesData.totalBilled) },
+        { Particular: 'Taxable value', Value: n(salesData.totalTaxable) },
+        { Particular: 'GST collected', Value: n(salesData.totalTax) },
+        { Particular: 'Discounts given', Value: n(salesData.totalDiscounts) },
+        { Particular: 'Amount received', Value: n(salesData.totalPaid) },
+        { Particular: 'On credit (udhaar)', Value: n(salesData.totalCredit) },
+      ];
+      if (isOwner && pnlData) {
+        summary.push(
+          { Particular: 'Cost of goods sold', Value: n(pnlData.costOfGoodsSold) },
+          { Particular: 'Gross profit', Value: n(pnlData.grossProfit) },
+          { Particular: 'Gross margin %', Value: n(pnlData.grossMarginPercent) },
+          { Particular: 'Operating expenses', Value: n(pnlData.totalOperatingExpenses) },
+          { Particular: 'Net profit', Value: n(pnlData.netProfit) }
+        );
+      }
+      const payments: SheetRow[] = collections.map(([method, amount]) => ({
+        'Payment method': TENDER[method]?.label || method,
+        Amount: n(amount),
+      }));
+      const invoices: SheetRow[] = ((salesData.invoices || []) as any[]).map((inv) => ({
+        'Invoice no.': inv.invoiceNumber,
+        Date: inv.invoiceDate ? String(inv.invoiceDate).slice(0, 10) : '',
+        Customer: inv.customer?.name || 'Walk-in',
+        Phone: inv.customer?.phone || '',
+        'Taxable value': n(inv.taxableAmount),
+        GST: n(Number(inv.cgstAmount) + Number(inv.sgstAmount) + Number(inv.igstAmount) + Number(inv.cessAmount || 0)),
+        Discount: n(inv.discountAmount),
+        Total: n(inv.totalAmount),
+        Paid: n(inv.paidAmount),
+        Balance: n(inv.balanceAmount),
+        Status: inv.paymentStatus || '',
+      }));
+      await downloadExcel(`BillPro-Sales-summary-${startDate}-to-${endDate}.xlsx`, {
+        Summary: summary,
+        'Payment methods': payments,
+        Invoices: invoices,
+      });
+    } catch (err: any) {
+      toast.error('Could not create the Excel file', err?.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <PageHeader title="Reports" description="Sales, collections and profit for any date range." />
+        <PageHeader
+          title="Reports"
+          description="Sales, collections and profit for any date range."
+          actions={
+            <Button variant="secondary" onClick={handleDownloadExcel} isLoading={isExporting} disabled={!salesData || isLoading}>
+              <Download /> Download summary (Excel)
+            </Button>
+          }
+        />
 
         <Card>
           <form

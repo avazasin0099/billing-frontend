@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useDebouncedValue } from '@/lib/use-debounce';
 import { Search, Plus, Pencil, Barcode, Power, Check, X, Package } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Input, Select } from '@/components/ui/card';
@@ -54,24 +55,34 @@ export default function ItemsPage() {
     }
   };
 
+  // Always read the latest search text (the old callback froze it at '' so search never filtered).
+  const searchRef = useRef(search);
+  searchRef.current = search;
+  const requestSeq = useRef(0);
+
   const fetchItems = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setIsLoading(true);
     setLoadError(null);
     try {
-      const data = await api.get('/items', { search, limit: 100 });
-      setItems(asList(data, 'items'));
+      const data = await api.get('/items', { search: searchRef.current.trim(), limit: 500 });
+      if (seq === requestSeq.current) setItems(asList(data, 'items'));
     } catch (err: any) {
-      setLoadError(err.message);
+      if (seq === requestSeq.current) setLoadError(err.message);
     } finally {
-      setIsLoading(false);
+      if (seq === requestSeq.current) setIsLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Search as you type (debounced); the Search button / Enter still searches immediately.
+  const debouncedSearch = useDebouncedValue(search, 350);
   useEffect(() => {
     fetchItems();
+  }, [debouncedSearch, fetchItems]);
+
+  useEffect(() => {
     fetchCategories();
-  }, [fetchItems]);
+  }, []);
 
   const handleAddCategory = async () => {
     const value = newCategoryName.trim();

@@ -62,7 +62,25 @@ const INDIAN_STATE_CODES: Array<[string, string]> = [
 // Standard 15-char GSTIN format.
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
+// The open bill is kept in localStorage per shop so leaving the Billing page (or a refresh)
+// does not wipe the cart, held bills or the selected customer.
+type PosDraft = {
+  cart: CartItem[];
+  heldCarts: { id: string; name: string; cart: CartItem[]; customerId?: string }[];
+  selectedCustomerId: string;
+};
+const posDraftKey = () => `billpro_pos_draft_${localStorage.getItem('billpro_shop_id') || 'default'}`;
+function readPosDraft(): Partial<PosDraft> {
+  try {
+    const raw = localStorage.getItem(posDraftKey());
+    return raw ? (JSON.parse(raw) as Partial<PosDraft>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function BillingPosPage() {
+  const initialDraft = React.useMemo(readPosDraft, []);
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -70,15 +88,31 @@ export default function BillingPosPage() {
   const [barcodeInput, setBarcodeInput] = useState('');
 
   // Cart state
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(() => (Array.isArray(initialDraft.cart) ? initialDraft.cart : []));
   // Inline per-line price editing (for the current bill only)
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState('');
-  const [heldCarts, setHeldCarts] = useState<{ id: string; name: string; cart: CartItem[]; customerId?: string }[]>([]);
+  const [heldCarts, setHeldCarts] = useState<{ id: string; name: string; cart: CartItem[]; customerId?: string }[]>(() =>
+    Array.isArray(initialDraft.heldCarts) ? initialDraft.heldCarts : []
+  );
 
   // Customer state
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(() => initialDraft.selectedCustomerId || '');
+
+  // Save the open bill whenever it changes.
+  useEffect(() => {
+    try {
+      const draft: PosDraft = { cart, heldCarts, selectedCustomerId };
+      if (cart.length === 0 && heldCarts.length === 0 && !selectedCustomerId) {
+        localStorage.removeItem(posDraftKey());
+      } else {
+        localStorage.setItem(posDraftKey(), JSON.stringify(draft));
+      }
+    } catch {
+      /* storage full / blocked — the bill still works, it just won't survive navigation */
+    }
+  }, [cart, heldCarts, selectedCustomerId]);
 
   // Quick Customer Modal
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
@@ -153,6 +187,14 @@ export default function BillingPosPage() {
 
       const itemList = itemsData?.items || itemsData || [];
       setItems(itemList);
+      // A restored cart carries the item as it was when added — swap in the fresh copy so stock
+      // checks use current numbers, and drop products that no longer exist.
+      if (Array.isArray(itemList) && itemList.length > 0) {
+        const byId = new Map<string, Item>(itemList.map((i: Item) => [i.id, i]));
+        setCart((prev) =>
+          prev.filter((ci) => byId.has(ci.item.id)).map((ci) => ({ ...ci, item: byId.get(ci.item.id) as Item }))
+        );
+      }
       if (itemList.length > 0) {
         LocalDbService.cacheItems(itemList);
       }
@@ -175,12 +217,15 @@ export default function BillingPosPage() {
   }, [loadCatalog]);
 
   // Filtered items
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredItems = items.filter((item) => {
     const matchesCat = selectedCategory === 'ALL' || (item.category || 'General') === selectedCategory;
     const matchesQuery =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.barcode && item.barcode.includes(searchQuery)) ||
-      item.sku.toLowerCase().includes(searchQuery.toLowerCase());
+      !normalizedQuery ||
+      (item.name || '').toLowerCase().includes(normalizedQuery) ||
+      (item.barcode || '').toLowerCase().includes(normalizedQuery) ||
+      (item.sku || '').toLowerCase().includes(normalizedQuery) ||
+      (item.hsnCode || '').toLowerCase().includes(normalizedQuery);
     return matchesCat && matchesQuery && item.isActive;
   });
 
@@ -284,8 +329,27 @@ export default function BillingPosPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isInterstate]);
 
+  // Stock guard: block quantities above what is in stock (unless the shop allows negative stock).
+  const allowNegativeStock = !!shop?.settings?.enableNegativeStock;
+  const hasStockFor = (item: Item, requestedQty: number): boolean => {
+    if (allowNegativeStock) return true;
+    const available = Number(item.currentStock) || 0;
+    if (requestedQty <= available) return true;
+    posAudio.playErrorBuzz();
+    const unit = item.unit?.code || 'pcs';
+    toast.error(
+      available <= 0 ? `"${item.name}" is out of stock` : 'Not enough stock',
+      available <= 0
+        ? 'Add stock through Purchases or Inventory before billing this item.'
+        : `Only ${Number(available.toFixed(3))} ${unit} of "${item.name}" available.`
+    );
+    return false;
+  };
+
   // Cart operations
   const addToCart = (item: Item) => {
+    const existingQty = cart.find((ci) => ci.item.id === item.id)?.quantity || 0;
+    if (!hasStockFor(item, existingQty + 1)) return;
     posAudio.playScanBeep();
     setCart((prev) => {
       const existing = prev.find((ci) => ci.item.id === item.id);
@@ -305,6 +369,8 @@ export default function BillingPosPage() {
       removeFromCart(itemId);
       return;
     }
+    const line = cart.find((ci) => ci.item.id === itemId);
+    if (line && newQty > line.quantity && !hasStockFor(line.item, newQty)) return;
     setCart((prev) =>
       prev.map((ci) =>
         ci.item.id === itemId ? { ...recalculateCartItem(ci.item, newQty, ci.discountAmount, isInterstate, ci.unitPrice), note: ci.note } : ci
@@ -373,7 +439,8 @@ export default function BillingPosPage() {
     e.preventDefault();
     if (!barcodeInput.trim()) return;
 
-    const matched = items.find((i) => i.barcode === barcodeInput.trim());
+    const code = barcodeInput.trim().toLowerCase();
+    const matched = items.find((i) => (i.barcode || '').toLowerCase() === code);
     if (matched) {
       addToCart(matched);
       setBarcodeInput('');
@@ -740,9 +807,9 @@ export default function BillingPosPage() {
                       <button
                         type="button"
                         onClick={() => addToCart(item)}
-                        disabled={isOutOfStock}
+                        aria-disabled={isOutOfStock}
                         aria-label={`Add ${item.name}, ${formatCurrency(price)}`}
-                        className="group text-left disabled:cursor-not-allowed"
+                        className={cn('group text-left', isOutOfStock && 'cursor-not-allowed')}
                       >
                         <div className="relative flex h-20 items-center justify-center bg-surface-2">
                           {item.imageUrl ? (
@@ -794,7 +861,7 @@ export default function BillingPosPage() {
                             </IconButton>
                           </div>
                         ) : (
-                          <Button size="sm" onClick={() => addToCart(item)} disabled={isOutOfStock} aria-label={`Add ${item.name}`}>
+                          <Button size="sm" onClick={() => addToCart(item)} aria-disabled={isOutOfStock} aria-label={`Add ${item.name}`}>
                             <Plus /> Add
                           </Button>
                         )}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Plus, ShieldCheck, UserCog, ShoppingCart, Crown } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, Badge, Input, Select } from '@/components/ui/card';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
@@ -155,9 +156,8 @@ export default function StaffPage() {
             <Input label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
+            <PasswordInput
               label="Password"
-              type="password"
               required
               autoComplete="new-password"
               value={password}
