@@ -16,11 +16,12 @@ import {
   FileText,
   BookUser,
   CircleEllipsis,
+  Eye,
 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -227,6 +228,7 @@ export default function DashboardPage() {
                       <Th numeric>Taxable</Th>
                       <Th numeric>Total</Th>
                       <Th>Status</Th>
+                      <Th className="w-16 text-right">View</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -241,6 +243,15 @@ export default function DashboardPage() {
                         </Td>
                         <Td>
                           <StatusBadge status={inv.paymentStatus} />
+                        </Td>
+                        <Td className="text-right">
+                          <IconButton
+                            size="sm"
+                            label={`View ${inv.invoiceNumber}`}
+                            onClick={() => navigate(`/invoices?view=${encodeURIComponent(inv.id)}`)}
+                          >
+                            <Eye />
+                          </IconButton>
                         </Td>
                       </Tr>
                     ))}

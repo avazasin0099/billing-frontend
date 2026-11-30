@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useDebouncedValue } from '@/lib/use-debounce';
 import { Search, Eye, RotateCcw, ReceiptIndianRupee as Receipt, Printer } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
@@ -14,7 +15,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { Invoice } from '@/types';
 import { NumberInput } from '@/components/ui/number-input';
-import { BillDocument, PrintPortal, type BillFormat } from '@/components/billing/bill-document';
+import { BillDocument, PrintPortal, usePrintColor, type BillFormat } from '@/components/billing/bill-document';
 
 const totalTax = (inv: Partial<Invoice>) =>
   Number(inv.cgstAmount || 0) + Number(inv.sgstAmount || 0) + Number(inv.igstAmount || 0) + Number(inv.cessAmount || 0);
@@ -23,6 +24,7 @@ export default function InvoicesPage() {
   const { isManager, shop } = useSession();
   // Reprint format defaults to the shop's printer setting.
   const [printFormat, setPrintFormat] = useState<BillFormat>((shop?.settings?.thermalPrinterWidth as BillFormat) || '3inch');
+  const [printColor, setPrintColor] = usePrintColor();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [search, setSearch] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
@@ -78,6 +80,16 @@ export default function InvoicesPage() {
     setSelectedInvoice(await fetchFullInvoice(inv));
     setDetailLoading(false);
   };
+
+  // Deep link from elsewhere (e.g. Dashboard "View"): /invoices?view=<invoiceId> opens that bill.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const viewId = searchParams.get('view');
+    if (!viewId) return;
+    handleViewInvoice({ id: viewId } as Invoice);
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const handleOpenReturnModal = async (inv: Invoice) => {
     // Reset first so the previous invoice's lines never flash in the dialog.
@@ -237,6 +249,17 @@ export default function InvoicesPage() {
                 { value: 'a4', label: 'A4' },
               ]}
             />
+            {printFormat === 'a4' && (
+              <Tabs
+                label="Print colour"
+                value={printColor}
+                onChange={setPrintColor}
+                items={[
+                  { value: 'color', label: 'Colour' },
+                  { value: 'mono', label: 'B & W' },
+                ]}
+              />
+            )}
             <Button onClick={() => window.print()} disabled={detailLoading || !selectedInvoice?.lines?.length}>
               <Printer /> Print bill
             </Button>
@@ -332,7 +355,7 @@ export default function InvoicesPage() {
 
       {isDetailModalOpen && selectedInvoice && !detailLoading && (
         <PrintPortal format={printFormat}>
-          <BillDocument invoice={selectedInvoice} shop={shop} format={printFormat} forPrint />
+          <BillDocument invoice={selectedInvoice} shop={shop} format={printFormat} mono={printColor === 'mono'} forPrint />
         </PrintPortal>
       )}
 

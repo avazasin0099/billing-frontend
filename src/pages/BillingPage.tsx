@@ -37,7 +37,7 @@ import { toast } from '@/components/ui/toast';
 import { api, ApiError } from '@/services/api-client';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/category-icon';
-import { BillDocument, PrintPortal } from '@/components/billing/bill-document';
+import { BillDocument, PrintPortal, usePrintColor } from '@/components/billing/bill-document';
 import { useSession } from '@/lib/session';
 import { Item, CartItem, Customer, PaymentMethod } from '@/types';
 import { LocalDbService, newUuid, localIsoDate } from '@/offline/pending-operations';
@@ -143,6 +143,7 @@ export default function BillingPosPage() {
   const [printerWidth, setPrinterWidth] = useState<'3inch' | '2inch' | 'a4'>(
     (shop?.settings?.thermalPrinterWidth as '3inch' | '2inch' | 'a4') || '3inch'
   );
+  const [printColor, setPrintColor] = usePrintColor();
   const [confirmClear, setConfirmClear] = useState(false);
 
   const [soundActive, setSoundActive] = useState(true);
@@ -1318,17 +1319,28 @@ export default function BillingPosPage() {
                 { value: 'a4', label: 'A4 invoice' },
               ]}
             />
+            {printerWidth === 'a4' && (
+              <Tabs
+                label="Print colour"
+                value={printColor}
+                onChange={setPrintColor}
+                items={[
+                  { value: 'color', label: 'Colour' },
+                  { value: 'mono', label: 'Black & white' },
+                ]}
+              />
+            )}
           </div>
           {/* On-screen preview only. The copy that is actually printed lives in <PrintPortal> below. */}
           <div className={cn('rounded-card bg-surface-2 p-4', printerWidth === 'a4' && 'max-h-[60vh] overflow-auto')}>
-            <BillDocument invoice={lastInvoice} shop={shop} format={printerWidth} />
+            <BillDocument invoice={lastInvoice} shop={shop} format={printerWidth} mono={printColor === 'mono'} />
           </div>
         </div>
       </Modal>
 
       {isReceiptModalOpen && lastInvoice && (
         <PrintPortal format={printerWidth}>
-          <BillDocument invoice={lastInvoice} shop={shop} format={printerWidth} forPrint />
+          <BillDocument invoice={lastInvoice} shop={shop} format={printerWidth} mono={printColor === 'mono'} forPrint />
         </PrintPortal>
       )}
     </DashboardLayout>
