@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Search, FileText, Users, Building2 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, Input, Select } from '@/components/ui/card';
+import { Card, Input, Select, Textarea } from '@/components/ui/card';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
@@ -56,6 +56,7 @@ interface PartyForm {
   name: string;
   companyName: string;
   phone: string;
+  address: string;
   email: string;
   gstin: string;
   stateCode: string;
@@ -67,6 +68,7 @@ const emptyForm = (): PartyForm => ({
   name: '',
   companyName: '',
   phone: '',
+  address: '',
   email: '',
   gstin: '',
   stateCode: shopStateCode(),
@@ -124,6 +126,7 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
       name: p.name || '',
       companyName: p.companyName || '',
       phone: p.phone || '',
+      address: (kind === 'customer' ? p.billingAddress : p.address) || '',
       email: p.email || '',
       gstin: p.gstin || '',
       stateCode: p.stateCode || shopStateCode(),
@@ -133,7 +136,9 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
     setIsFormOpen(true);
   };
 
-  const gstErr = gstinError(form.gstin, form.stateCode);
+  // Customers are kept simple (name, phone, address); GSTIN / state / email are supplier-only.
+  const isCustomer = kind === 'customer';
+  const gstErr = isCustomer ? undefined : gstinError(form.gstin, form.stateCode);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,13 +148,23 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
     const body: Record<string, any> = {
       name: form.name.trim(),
       phone: form.phone.trim(),
-      email: form.email.trim(),
-      gstin: form.gstin.trim(),
-      stateCode: form.stateCode,
-      state: stateName(form.stateCode),
     };
-    if (kind === 'supplier') body.companyName = form.companyName.trim();
-    if (kind === 'customer') body.creditLimit = Number(form.creditLimit) || 0;
+    if (isCustomer) {
+      body.billingAddress = form.address.trim();
+      body.creditLimit = Number(form.creditLimit) || 0;
+      // New customers default to the shop's own state (local sale). On edit the stored
+      // state / GSTIN are left untouched.
+      if (!editingId) {
+        body.stateCode = shopStateCode();
+        body.state = stateName(body.stateCode);
+      }
+    } else {
+      body.companyName = form.companyName.trim();
+      body.email = form.email.trim();
+      body.gstin = form.gstin.trim();
+      body.stateCode = form.stateCode;
+      body.state = stateName(form.stateCode);
+    }
     if (!editingId && form.openingBalance !== '') body.openingBalance = Number(form.openingBalance);
 
     try {
@@ -220,7 +235,7 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
         >
           <Input
             aria-label={`Search ${c.title.toLowerCase()}`}
-            placeholder="Search by name, phone or GSTIN"
+            placeholder={isCustomer ? 'Search by name or phone' : 'Search by name, phone or GSTIN'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             icon={<Search />}
@@ -254,8 +269,14 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
                 <Tr>
                   <Th>Name</Th>
                   <Th>Phone</Th>
-                  <Th>GSTIN</Th>
-                  <Th>State</Th>
+                  {isCustomer ? (
+                    <Th>Address</Th>
+                  ) : (
+                    <>
+                      <Th>GSTIN</Th>
+                      <Th>State</Th>
+                    </>
+                  )}
                   {kind === 'customer' && <Th numeric>Credit limit</Th>}
                   <Th numeric>{c.balanceLabel}</Th>
                   <Th>
@@ -271,8 +292,16 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
                       {p.companyName && <span className="block text-xs text-fg-subtle">{p.companyName}</span>}
                     </Td>
                     <Td>{p.phone || '—'}</Td>
-                    <Td className="font-mono text-xs">{p.gstin || '—'}</Td>
-                    <Td>{stateName(p.stateCode) || '—'}</Td>
+                    {isCustomer ? (
+                      <Td className="max-w-xs truncate" title={p.billingAddress || undefined}>
+                        {p.billingAddress || '—'}
+                      </Td>
+                    ) : (
+                      <>
+                        <Td className="font-mono text-xs">{p.gstin || '—'}</Td>
+                        <Td>{stateName(p.stateCode) || '—'}</Td>
+                      </>
+                    )}
                     {kind === 'customer' && (
                       <Td numeric>{Number(p.creditLimit) > 0 ? formatCurrency(p.creditLimit) : 'No limit'}</Td>
                     )}
@@ -313,10 +342,26 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
               <Input label="Company / firm" value={form.companyName} onChange={(e) => set('companyName', e.target.value)} />
             )}
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="Phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="Mobile or landline" />
-            <Input label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
-          </div>
+          {isCustomer ? (
+            <>
+              <Input label="Phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="Mobile or landline" />
+              <Textarea
+                label="Address"
+                hint="Printed in Bill To on the invoice."
+                rows={2}
+                maxLength={500}
+                value={form.address}
+                onChange={(e) => set('address', e.target.value)}
+                placeholder="House / shop no., street, area, city, PIN"
+              />
+            </>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input label="Phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="Mobile or landline" />
+              <Input label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
+            </div>
+          )}
+          {!isCustomer && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select
               label="State"
@@ -340,6 +385,7 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
               className="font-mono uppercase"
             />
           </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {kind === 'customer' && (
               <Input

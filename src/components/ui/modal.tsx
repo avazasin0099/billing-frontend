@@ -125,7 +125,7 @@ export const Modal: React.FC<{
         <div data-modal-body className="overflow-y-auto px-5 py-4">
           {children}
         </div>
-        {footer && <div className="flex justify-end gap-2 border-t border-border bg-surface-2/50 px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2/50 px-5 py-3">{footer}</div>}
       </div>
     </div>,
     document.body

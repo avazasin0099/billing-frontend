@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, Badge, Input, Select } from '@/components/ui/card';
+import { Card, Badge, Input, Select, Textarea } from '@/components/ui/card';
 import { controlClass } from '@/components/ui/field';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -38,29 +38,13 @@ import { api, ApiError } from '@/services/api-client';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/category-icon';
 import { BillDocument, PrintPortal, usePrintColor } from '@/components/billing/bill-document';
+import { BillPdfButtons } from '@/components/billing/bill-pdf-buttons';
 import { useSession } from '@/lib/session';
 import { Item, CartItem, Customer, PaymentMethod } from '@/types';
 import { LocalDbService, newUuid, localIsoDate } from '@/offline/pending-operations';
 import { SyncManager } from '@/offline/sync-manager';
 import { posAudio } from '@/lib/sound';
 import { NumberInput } from '@/components/ui/number-input';
-
-// All GST state/UT codes — a customer in any state must be selectable, else intra/inter-state
-// GST is mis-classified. Kept in sync with the backend INDIAN_STATES map.
-const INDIAN_STATE_CODES: Array<[string, string]> = [
-  ['01', 'Jammu & Kashmir'], ['02', 'Himachal Pradesh'], ['03', 'Punjab'], ['04', 'Chandigarh'],
-  ['05', 'Uttarakhand'], ['06', 'Haryana'], ['07', 'Delhi'], ['08', 'Rajasthan'],
-  ['09', 'Uttar Pradesh'], ['10', 'Bihar'], ['11', 'Sikkim'], ['12', 'Arunachal Pradesh'],
-  ['13', 'Nagaland'], ['14', 'Manipur'], ['15', 'Mizoram'], ['16', 'Tripura'], ['17', 'Meghalaya'],
-  ['18', 'Assam'], ['19', 'West Bengal'], ['20', 'Jharkhand'], ['21', 'Odisha'], ['22', 'Chhattisgarh'],
-  ['23', 'Madhya Pradesh'], ['24', 'Gujarat'], ['26', 'Dadra & Nagar Haveli and Daman & Diu'],
-  ['27', 'Maharashtra'], ['29', 'Karnataka'], ['30', 'Goa'], ['31', 'Lakshadweep'], ['32', 'Kerala'],
-  ['33', 'Tamil Nadu'], ['34', 'Puducherry'], ['35', 'Andaman & Nicobar Islands'], ['36', 'Telangana'],
-  ['37', 'Andhra Pradesh'], ['38', 'Ladakh'],
-];
-
-// Standard 15-char GSTIN format.
-const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 // The open bill is kept in localStorage per shop so leaving the Billing page (or a refresh)
 // does not wipe the cart, held bills or the selected customer.
@@ -118,9 +102,9 @@ export default function BillingPosPage() {
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
-  const [newCustGstin, setNewCustGstin] = useState('');
-  // Default new customers to the shop's own state (most walk-in B2C customers are local).
-  const [newCustStateCode, setNewCustStateCode] = useState<string>(() => {
+  const [newCustAddress, setNewCustAddress] = useState('');
+  // New customers use the shop's own state (walk-in customers are local).
+  const [newCustStateCode] = useState<string>(() => {
     try {
       return JSON.parse(localStorage.getItem('billpro_shop') || '{}').stateCode || '27';
     } catch {
@@ -553,25 +537,13 @@ export default function BillingPosPage() {
       toast.error('Customer name is required');
       return;
     }
-    const gstin = newCustGstin.trim().toUpperCase();
-    if (gstin) {
-      if (!GSTIN_REGEX.test(gstin)) {
-        posAudio.playErrorBuzz();
-        toast.error('Invalid GSTIN', 'Expected 15 characters, e.g. 27AAAAA0000A1Z5.');
-        return;
-      }
-      if (gstin.slice(0, 2) !== newCustStateCode) {
-        posAudio.playErrorBuzz();
-        toast.error('GSTIN and state do not match', `GSTIN starts with ${gstin.slice(0, 2)} but the selected state is ${newCustStateCode}.`);
-        return;
-      }
-    }
     setIsSavingCustomer(true);
     try {
+      // New customers are local (shop's own state) — only name, mobile and address are asked.
       const created = await api.post('/parties/customers', {
         name: newCustName.trim(),
         phone: newCustPhone.trim() || undefined,
-        gstin: gstin || undefined,
+        billingAddress: newCustAddress.trim() || undefined,
         stateCode: newCustStateCode,
       });
 
@@ -582,7 +554,7 @@ export default function BillingPosPage() {
       setIsQuickCustomerOpen(false);
       setNewCustName('');
       setNewCustPhone('');
-      setNewCustGstin('');
+      setNewCustAddress('');
       posAudio.playScanBeep();
       toast.success(`${created.name} added to this bill`);
     } catch (err: any) {
@@ -1144,31 +1116,22 @@ export default function BillingPosPage() {
             required
             autoFocus
           />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="Mobile number"
-              type="tel"
-              inputMode="numeric"
-              placeholder="10-digit mobile"
-              value={newCustPhone}
-              onChange={(e) => setNewCustPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            />
-            <Select label="State" value={newCustStateCode} onChange={(e) => setNewCustStateCode(e.target.value)}>
-              {INDIAN_STATE_CODES.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {code} · {name}
-                </option>
-              ))}
-            </Select>
-          </div>
           <Input
-            label="GSTIN"
-            hint="Optional — only for GST-registered businesses (B2B)."
-            placeholder="15-character GSTIN"
-            value={newCustGstin}
-            onChange={(e) => setNewCustGstin(e.target.value.toUpperCase())}
-            maxLength={15}
-            className="font-mono uppercase"
+            label="Mobile number"
+            type="tel"
+            inputMode="numeric"
+            placeholder="10-digit mobile"
+            value={newCustPhone}
+            onChange={(e) => setNewCustPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+          />
+          <Textarea
+            label="Address"
+            hint="Optional — printed in Bill To on the invoice."
+            rows={2}
+            maxLength={500}
+            placeholder="House / shop no., street, area, city, PIN"
+            value={newCustAddress}
+            onChange={(e) => setNewCustAddress(e.target.value)}
           />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setIsQuickCustomerOpen(false)}>
@@ -1301,6 +1264,7 @@ export default function BillingPosPage() {
             <Button variant="secondary" onClick={() => setIsReceiptModalOpen(false)}>
               New bill
             </Button>
+            <BillPdfButtons invoice={lastInvoice} shop={shop} format={printerWidth} mono={printColor === 'mono'} />
             <Button onClick={() => window.print()}>
               <Printer /> Print
             </Button>

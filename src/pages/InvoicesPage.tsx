@@ -16,6 +16,7 @@ import { useSession } from '@/lib/session';
 import { Invoice } from '@/types';
 import { NumberInput } from '@/components/ui/number-input';
 import { BillDocument, PrintPortal, usePrintColor, type BillFormat } from '@/components/billing/bill-document';
+import { BillPdfButtons } from '@/components/billing/bill-pdf-buttons';
 
 const totalTax = (inv: Partial<Invoice>) =>
   Number(inv.cgstAmount || 0) + Number(inv.sgstAmount || 0) + Number(inv.igstAmount || 0) + Number(inv.cessAmount || 0);
@@ -260,9 +261,18 @@ export default function InvoicesPage() {
                 ]}
               />
             )}
-            <Button onClick={() => window.print()} disabled={detailLoading || !selectedInvoice?.lines?.length}>
-              <Printer /> Print bill
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <BillPdfButtons
+                invoice={selectedInvoice}
+                shop={shop}
+                format={printFormat}
+                mono={printColor === 'mono'}
+                disabled={detailLoading || !selectedInvoice?.lines?.length}
+              />
+              <Button onClick={() => window.print()} disabled={detailLoading || !selectedInvoice?.lines?.length}>
+                <Printer /> Print bill
+              </Button>
+            </div>
           </div>
         }
       >

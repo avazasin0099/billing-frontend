@@ -332,10 +332,9 @@ export const A4Invoice: React.FC<{
         <div className="bill-row" style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 16, marginTop: 14 }}>
           <Box title="Bill To (Buyer)">
             <KV label="Customer Name" value={customer.name || 'Walk-in Customer'} />
-            {customer.phone && <KV label="Phone" value={customer.phone} />}
-            <KV label="Billing Address" value={customer.billingAddress} />
-            <KV label="GSTIN / UIN" value={customer.gstin} />
-            <KV label="State" value={stateLabel(custState, custStateCode)} ruled={false} />
+            <KV label="Phone" value={customer.phone} />
+            <KV label="Address" value={customer.billingAddress} ruled={!!customer.gstin} />
+            {customer.gstin && <KV label="GSTIN / UIN" value={customer.gstin} ruled={false} />}
           </Box>
           <Box title="Place of Supply">
             <div style={{ paddingTop: 6 }}>
