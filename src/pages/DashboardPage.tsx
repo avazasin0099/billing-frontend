@@ -87,7 +87,7 @@ export default function DashboardPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title={user?.name ? `Welcome, ${user.name.split(' ')[0]}` : 'Dashboard'}
           description="Today's sales, stock and dues at a glance."

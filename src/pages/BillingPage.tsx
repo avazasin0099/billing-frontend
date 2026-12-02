@@ -137,6 +137,8 @@ export default function BillingPosPage() {
 
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // Mobile only: the sticky bottom bar scrolls the bill section into view.
+  const billSectionRef = useRef<HTMLElement>(null);
 
   // Only OWNER / MANAGER may change a line's price (the server enforces this too; offline
   // cashier overrides are flagged for manager review on sync).
@@ -674,11 +676,11 @@ export default function BillingPosPage() {
 
   return (
     <DashboardLayout>
-      <div className="grid grid-cols-1 gap-4 lg:h-full lg:min-h-0 lg:grid-cols-12">
+      <div className={cn('grid grid-cols-1 gap-4 lg:h-full lg:min-h-0 lg:grid-cols-12 lg:pb-0', cart.length > 0 && 'pb-20')}>
         {/* ─── Left: search, scan, categories, product grid ─── */}
         <section aria-label="Products" className="flex flex-col gap-3 lg:col-span-7 lg:h-full lg:min-h-0">
-          <div className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-12">
-            <div className="sm:col-span-6">
+          <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-12">
+            <div className="col-span-2 sm:col-span-6">
               <Input
                 ref={searchInputRef}
                 aria-label="Search products"
@@ -689,7 +691,7 @@ export default function BillingPosPage() {
                 suffix={<kbd>F2</kbd>}
               />
             </div>
-            <form onSubmit={handleBarcodeSubmit} className="sm:col-span-5">
+            <form onSubmit={handleBarcodeSubmit} className="min-w-0 sm:col-span-5">
               <Input
                 ref={barcodeInputRef}
                 aria-label="Scan barcode"
@@ -737,7 +739,7 @@ export default function BillingPosPage() {
           </div>
 
           {/* Product grid */}
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-1">
+          <div className="min-h-0 flex-1 overflow-x-hidden lg:overflow-y-auto lg:pr-1">
             {filteredItems.length === 0 ? (
               <Card className="h-full">
                 <EmptyState
@@ -756,7 +758,7 @@ export default function BillingPosPage() {
                 />
               </Card>
             ) : (
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-3">
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-3">
                 {filteredItems.map((item) => {
                   const stockNum = Number(item.currentStock);
                   const isOutOfStock = stockNum <= 0;
@@ -803,7 +805,7 @@ export default function BillingPosPage() {
                             </span>
                           )}
                         </div>
-                        <div className="px-3 pt-2.5">
+                        <div className="px-2.5 pt-2.5 sm:px-3">
                           <p className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-fg group-hover:text-accent">
                             {item.name}
                           </p>
@@ -817,7 +819,7 @@ export default function BillingPosPage() {
                         </div>
                       </button>
 
-                      <div className="mt-auto flex items-center justify-between gap-2 px-3 pb-3 pt-2">
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3">
                         <Badge variant={isOutOfStock ? 'danger' : isLow ? 'warning' : 'neutral'}>
                           {isOutOfStock ? 'Out of stock' : `${stockNum} ${unit}`}
                         </Badge>
@@ -849,11 +851,13 @@ export default function BillingPosPage() {
 
         {/* ─── Right: current bill ─── */}
         <section
+          ref={billSectionRef}
+          id="current-bill"
           aria-label="Current bill"
-          className="flex max-h-[calc(100vh-7rem)] flex-col overflow-hidden rounded-card border border-border bg-surface shadow-sm lg:sticky lg:top-0 lg:col-span-5"
+          className="flex scroll-mt-3 flex-col rounded-card border border-border bg-surface shadow-sm lg:sticky lg:top-0 lg:col-span-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-hidden"
         >
-          <div className="space-y-3 border-b border-border p-4">
-            <div className="flex items-center justify-between gap-2">
+          <div className="space-y-3 border-b border-border p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
                 <ShoppingBag className="size-5 text-fg-subtle" aria-hidden="true" />
                 Current bill
@@ -862,7 +866,7 @@ export default function BillingPosPage() {
               {cart.length > 0 && (
                 <div className="flex items-center gap-1">
                   <Button variant="secondary" size="sm" onClick={handleHoldCart} title="Hold this bill (F4)">
-                    <PauseCircle /> Hold <kbd className="ml-1">F4</kbd>
+                    <PauseCircle /> Hold <kbd className="ml-1 hidden sm:inline-flex">F4</kbd>
                   </Button>
                   <IconButton variant="danger-ghost" label="Clear bill" onClick={() => setConfirmClear(true)}>
                     <Trash2 />
@@ -915,9 +919,9 @@ export default function BillingPosPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {cart.map((ci) => (
-                  <li key={ci.item.id} className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
+                  <li key={ci.item.id} className="px-3 py-3 sm:px-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap">
+                    <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                       <p className="line-clamp-2 text-sm font-medium text-fg">{ci.item.name}</p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-subtle">
                         {!canEditPrice ? (
@@ -976,17 +980,17 @@ export default function BillingPosPage() {
                     </div>
 
                     <div className="flex items-center rounded-control border border-border-strong">
-                      <IconButton size="sm" label={`Decrease ${ci.item.name}`} onClick={() => updateQuantity(ci.item.id, ci.quantity - 1)}>
+                      <IconButton size="sm" className="size-9 sm:size-8" label={`Decrease ${ci.item.name}`} onClick={() => updateQuantity(ci.item.id, ci.quantity - 1)}>
                         <Minus />
                       </IconButton>
                       <span className="w-7 text-center text-sm font-semibold text-fg tabular-nums">{ci.quantity}</span>
-                      <IconButton size="sm" label={`Increase ${ci.item.name}`} onClick={() => updateQuantity(ci.item.id, ci.quantity + 1)}>
+                      <IconButton size="sm" className="size-9 sm:size-8" label={`Increase ${ci.item.name}`} onClick={() => updateQuantity(ci.item.id, ci.quantity + 1)}>
                         <Plus />
                       </IconButton>
                     </div>
 
-                    <div className="w-24 text-right text-sm font-semibold text-fg tabular-nums">{formatCurrency(ci.lineTotal)}</div>
-                    <IconButton size="sm" variant="danger-ghost" label={`Remove ${ci.item.name}`} onClick={() => removeFromCart(ci.item.id)}>
+                    <div className="ml-auto text-right text-sm font-semibold text-fg tabular-nums sm:ml-0 sm:w-24">{formatCurrency(ci.lineTotal)}</div>
+                    <IconButton size="sm" className="size-9 sm:size-8" variant="danger-ghost" label={`Remove ${ci.item.name}`} onClick={() => removeFromCart(ci.item.id)}>
                       <X />
                     </IconButton>
                     </div>
@@ -1065,7 +1069,7 @@ export default function BillingPosPage() {
           </div>
 
           {/* Totals + checkout */}
-          <div className="space-y-1.5 border-t border-border bg-surface-2/50 p-4 text-sm">
+          <div className="space-y-1.5 border-t border-border bg-surface-2/50 p-3 text-sm sm:p-4">
             <div className="flex justify-between text-fg-muted">
               <span>Taxable value</span>
               <span className="tabular-nums">{formatCurrency(totalTaxable)}</span>
@@ -1091,6 +1095,27 @@ export default function BillingPosPage() {
           </div>
         </section>
       </div>
+
+      {/* Mobile: sticky bill summary so the cart is always one tap away */}
+      {cart.length > 0 && (
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t border-border bg-surface px-3 pt-3 shadow-[0_-4px_12px_rgb(0_0_0/0.08)] lg:hidden">
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="text-xs text-fg-subtle">
+              {cart.length} {cart.length === 1 ? 'item' : 'items'}
+            </p>
+            <p className="truncate text-lg font-semibold text-fg tabular-nums">{formatCurrency(roundedTotal)}</p>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => billSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            <ShoppingBag /> View bill
+          </Button>
+          <Button onClick={handleOpenCheckout}>
+            <CreditCard /> Pay
+          </Button>
+        </div>
+      )}
 
       {/* Clear bill confirmation */}
       <ConfirmDialog
@@ -1165,7 +1190,7 @@ export default function BillingPosPage() {
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-card border border-border bg-surface-2 p-3">
               <p className="text-xs font-medium text-fg-muted">Total payable</p>
-              <p className="text-2xl font-semibold text-fg tabular-nums">{formatCurrency(roundedTotal)}</p>
+              <p className="text-xl font-semibold text-fg tabular-nums sm:text-2xl">{formatCurrency(roundedTotal)}</p>
             </div>
             <div
               className={cn(
@@ -1174,7 +1199,7 @@ export default function BillingPosPage() {
               )}
             >
               <p className="text-xs font-medium text-fg-muted">Balance due</p>
-              <p className={cn('text-2xl font-semibold tabular-nums', remainingBalance > 0 ? 'text-warning' : 'text-success')}>
+              <p className={cn('text-xl font-semibold tabular-nums sm:text-2xl', remainingBalance > 0 ? 'text-warning' : 'text-success')}>
                 {formatCurrency(remainingBalance)}
               </p>
             </div>
@@ -1222,7 +1247,7 @@ export default function BillingPosPage() {
             </div>
             {splitPayments.map((p, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <span className="w-28 shrink-0 text-sm text-fg-muted">{tenderLabel(p.method)}</span>
+                <span className="w-20 shrink-0 text-sm text-fg-muted sm:w-28">{tenderLabel(p.method)}</span>
                 <label htmlFor={`tender-${idx}`} className="sr-only">
                   {tenderLabel(p.method)} amount
                 </label>
@@ -1272,7 +1297,7 @@ export default function BillingPosPage() {
         }
       >
         <div className="space-y-4">
-          <div className="flex justify-center">
+          <div className="flex flex-wrap justify-center gap-2">
             <Tabs
               label="Print format"
               value={printerWidth}

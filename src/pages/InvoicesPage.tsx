@@ -6,7 +6,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Input, Select } from '@/components/ui/card';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton, Skeleton, Tabs } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { toast } from '@/components/ui/toast';
@@ -136,7 +136,7 @@ export default function InvoicesPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5 lg:h-full lg:min-h-0">
         <PageHeader title="Invoices" description="Every bill issued at the counter, with payment status." />
 
         <form
@@ -165,7 +165,7 @@ export default function InvoicesPage() {
             <option value="PARTIALLY_PAID">Partially paid</option>
             <option value="UNPAID">Unpaid</option>
           </Select>
-          <Button type="submit" variant="secondary" className="sm:col-span-2">
+          <Button type="submit" variant="secondary" className="w-full sm:col-span-2">
             Search
           </Button>
         </form>
@@ -182,6 +182,41 @@ export default function InvoicesPage() {
               description={search || paymentStatus ? 'Try a different number or status.' : 'Bills issued from the POS will appear here.'}
             />
           ) : (
+            <>
+            <MobileList aria-label="Invoices">
+              {invoices.map((inv) => (
+                <MobileCard
+                  key={inv.id}
+                  title={<span className="font-mono">{inv.invoiceNumber}</span>}
+                  subtitle={`${formatDate(inv.invoiceDate)} · ${inv.customer?.name || 'Walk-in customer'}`}
+                  aside={
+                    <>
+                      <p className="font-semibold text-fg">{formatCurrency(inv.totalAmount)}</p>
+                      <div className="mt-1">
+                        <StatusBadge status={inv.paymentStatus} />
+                      </div>
+                    </>
+                  }
+                  fields={[
+                    { label: 'Taxable', value: formatCurrency(inv.taxableAmount) },
+                    { label: 'GST', value: formatCurrency(totalTax(inv)) },
+                  ]}
+                  actions={
+                    <>
+                      {isManager && (
+                        <Button size="sm" variant="ghost" onClick={() => handleOpenReturnModal(inv)}>
+                          <RotateCcw /> Return
+                        </Button>
+                      )}
+                      <Button size="sm" variant="secondary" onClick={() => handleViewInvoice(inv)}>
+                        <Eye /> View
+                      </Button>
+                    </>
+                  }
+                />
+              ))}
+            </MobileList>
+            <div className="hidden h-full sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -227,6 +262,8 @@ export default function InvoicesPage() {
                 ))}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </div>

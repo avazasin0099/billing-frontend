@@ -4,7 +4,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, Input, Select } from '@/components/ui/card';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -209,7 +209,7 @@ export default function PurchasesPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5 lg:h-full lg:min-h-0">
         <PageHeader
           title="Purchases"
           description="Record supplier bills, receive goods into stock and track what you owe."
@@ -227,7 +227,7 @@ export default function PurchasesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             icon={<Search />}
-            containerClassName="max-w-md shrink-0"
+            containerClassName="shrink-0 sm:max-w-md"
           />
         )}
 
@@ -250,6 +250,50 @@ export default function PurchasesPage() {
               }
             />
           ) : (
+            <>
+            <MobileList aria-label="Purchases">
+              {filteredPurchases.map((p) => (
+                <MobileCard
+                  key={p.id}
+                  title={<span className="font-mono">{p.purchaseNumber}</span>}
+                  subtitle={`${formatDate(p.purchaseDate)} · ${p.supplier?.name || '—'}`}
+                  aside={
+                    <>
+                      <p className="font-semibold text-fg">{formatCurrency(p.totalAmount)}</p>
+                      <div className="mt-1">
+                        <StatusBadge status={p.paymentStatus} />
+                      </div>
+                    </>
+                  }
+                  fields={[
+                    { label: 'Paid', value: formatCurrency(p.paidAmount) },
+                    {
+                      label: 'Due',
+                      value: (
+                        <span className={Number(p.balanceAmount) > 0 ? 'font-medium text-warning' : ''}>
+                          {formatCurrency(p.balanceAmount)}
+                        </span>
+                      ),
+                    },
+                    { label: 'Supplier bill', className: 'col-span-2', value: <span className="font-mono text-xs">{p.supplierInvoiceNumber || '—'}</span> },
+                  ]}
+                  actions={
+                    <>
+                      <IconButton size="md" variant="danger-ghost" label={`Delete ${p.purchaseNumber}`} onClick={() => setDeleteTarget(p)}>
+                        <Trash2 />
+                      </IconButton>
+                      <Button size="sm" variant="ghost" onClick={() => handleOpenEditPurchase(p)}>
+                        <Pencil /> Edit
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => handleViewPurchase(p)}>
+                        <Eye /> View
+                      </Button>
+                    </>
+                  }
+                />
+              ))}
+            </MobileList>
+            <div className="hidden h-full sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -300,6 +344,8 @@ export default function PurchasesPage() {
                 ))}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </div>
@@ -335,8 +381,8 @@ export default function PurchasesPage() {
               </Button>
             </div>
             <div className="overflow-x-auto rounded-card border border-border">
-              <table className="w-full min-w-[640px] text-sm">
-                <thead className="bg-surface-2 text-xs font-medium text-fg-muted">
+              <table className="block w-full text-sm sm:table sm:min-w-[640px]">
+                <thead className="hidden bg-surface-2 text-xs font-medium text-fg-muted sm:table-header-group">
                   <tr>
                     <th scope="col" className="px-3 py-2 text-left">Product</th>
                     <th scope="col" className="w-24 px-3 py-2 text-right">Qty</th>
@@ -348,11 +394,11 @@ export default function PurchasesPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="block divide-y divide-border sm:table-row-group">
                   {itemRows.map((row, idx) => (
-                    <tr key={idx}>
-                      <td className="px-3 py-2">
-                        <label htmlFor={`pur-item-${idx}`} className="sr-only">
+                    <tr key={idx} className="grid grid-cols-2 gap-x-3 gap-y-2 p-3 sm:table-row sm:p-0">
+                      <td className="col-span-2 sm:px-3 sm:py-2">
+                        <label htmlFor={`pur-item-${idx}`} className="mb-1 block text-xs text-fg-subtle sm:sr-only">
                           Product, row {idx + 1}
                         </label>
                         <select
@@ -371,8 +417,8 @@ export default function PurchasesPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="px-3 py-2">
-                        <label htmlFor={`pur-qty-${idx}`} className="sr-only">
+                      <td className="sm:px-3 sm:py-2">
+                        <label htmlFor={`pur-qty-${idx}`} className="mb-1 block text-xs text-fg-subtle sm:sr-only">
                           Quantity, row {idx + 1}
                         </label>
                         <NumberInput
@@ -384,8 +430,8 @@ export default function PurchasesPage() {
                           className={cn(controlClass, 'h-9 border-border-strong px-2 text-right')}
                         />
                       </td>
-                      <td className="px-3 py-2">
-                        <label htmlFor={`pur-cost-${idx}`} className="sr-only">
+                      <td className="sm:px-3 sm:py-2">
+                        <label htmlFor={`pur-cost-${idx}`} className="mb-1 block text-xs text-fg-subtle sm:sr-only">
                           Cost per unit, row {idx + 1}
                         </label>
                         <NumberInput
@@ -397,11 +443,15 @@ export default function PurchasesPage() {
                           className={cn(controlClass, 'h-9 border-border-strong px-2 text-right')}
                         />
                       </td>
-                      <td className="px-3 py-2 text-right text-fg-muted">{lineCalc[idx]?.gst ?? 0}%</td>
-                      <td className="px-3 py-2 text-right font-medium text-fg tabular-nums">
+                      <td className="text-fg-muted sm:px-3 sm:py-2 sm:text-right">
+                        <span className="text-xs text-fg-subtle sm:hidden">GST </span>
+                        {lineCalc[idx]?.gst ?? 0}%
+                      </td>
+                      <td className="text-right font-medium text-fg tabular-nums sm:px-3 sm:py-2">
+                        <span className="text-xs font-normal text-fg-subtle sm:hidden">Amount </span>
                         {formatCurrency((lineCalc[idx]?.sub || 0) + (lineCalc[idx]?.tax || 0))}
                       </td>
-                      <td className="px-2 py-2 text-right">
+                      <td className={cn('col-span-2 text-right sm:px-2 sm:py-2', itemRows.length <= 1 && 'hidden sm:table-cell')}>
                         {itemRows.length > 1 && (
                           <IconButton size="sm" variant="danger-ghost" label={`Remove row ${idx + 1}`} onClick={() => setItemRows((r) => r.filter((_, i) => i !== idx))}>
                             <X />

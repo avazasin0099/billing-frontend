@@ -107,7 +107,7 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
     .toUpperCase();
 
   return (
-    <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
+    <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:gap-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <IconButton label="Open menu" className="lg:hidden" onClick={onOpenMenu}>
           <Menu />
@@ -123,11 +123,14 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {!isOnline && (
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-3 text-xs font-medium text-warning">
+          <span
+            title="Offline"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-2.5 text-xs font-medium text-warning sm:px-3"
+          >
             <WifiOff className="size-3.5" aria-hidden="true" />
-            Offline
+            <span className="hidden sm:inline">Offline</span>
           </span>
         )}
 
@@ -137,14 +140,15 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
             onClick={handleManualSync}
             disabled={isSyncing || !isOnline}
             title={isOnline ? 'Send offline bills to the server now' : 'Will sync when back online'}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-accent/30 bg-primary-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-primary-soft/70 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-accent/30 bg-primary-soft px-2.5 text-xs sm:px-3 font-medium text-accent transition-colors hover:bg-primary-soft/70 disabled:opacity-60"
           >
             {isSyncing ? (
               <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
               <CloudUpload className="size-3.5" aria-hidden="true" />
             )}
-            {pendingSyncCount} pending sync
+            {pendingSyncCount}
+            <span className="hidden sm:inline">pending sync</span>
           </button>
         )}
 

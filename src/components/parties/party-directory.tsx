@@ -4,7 +4,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, Input, Select, Textarea } from '@/components/ui/card';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { toast } from '@/components/ui/toast';
@@ -215,7 +215,7 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5 lg:h-full lg:min-h-0">
         <PageHeader
           title={c.title}
           description={c.description}
@@ -239,7 +239,7 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             icon={<Search />}
-            containerClassName="max-w-md"
+            containerClassName="min-w-0 sm:max-w-md"
           />
           <Button type="submit" variant="secondary">
             Search
@@ -264,6 +264,51 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
               }
             />
           ) : (
+            <>
+            <MobileList aria-label={c.title}>
+              {rows.map((p) => (
+                <MobileCard
+                  key={p.id}
+                  title={p.name}
+                  subtitle={[p.companyName, p.phone].filter(Boolean).join(' · ') || undefined}
+                  aside={
+                    <>
+                      <p className="text-xs text-fg-subtle">{c.balanceLabel}</p>
+                      <p className={cn('font-semibold', balanceClass(p.currentBalance))}>{formatCurrency(p.currentBalance)}</p>
+                    </>
+                  }
+                  fields={[
+                    ...(isCustomer
+                      ? [{ label: 'Address', className: 'col-span-2', value: p.billingAddress || '—' }]
+                      : [
+                          { label: 'GSTIN', value: <span className="font-mono text-xs">{p.gstin || '—'}</span> },
+                          { label: 'State', value: stateName(p.stateCode) || '—' },
+                        ]),
+                    ...(kind === 'customer'
+                      ? [{ label: 'Credit limit', value: Number(p.creditLimit) > 0 ? formatCurrency(p.creditLimit) : 'No limit' }]
+                      : []),
+                  ]}
+                  actions={
+                    <>
+                      {isManager && (
+                        <>
+                          <IconButton size="md" variant="danger-ghost" label={`Remove ${p.name}`} onClick={() => setDeleteTarget(p)}>
+                            <Trash2 />
+                          </IconButton>
+                          <Button size="sm" variant="ghost" onClick={() => openEdit(p)}>
+                            <Pencil /> Edit
+                          </Button>
+                        </>
+                      )}
+                      <Button variant="secondary" size="sm" onClick={() => openLedger(p)}>
+                        <FileText /> Statement
+                      </Button>
+                    </>
+                  }
+                />
+              ))}
+            </MobileList>
+            <div className="hidden h-full sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -329,6 +374,8 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
                 ))}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </div>
@@ -453,6 +500,27 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
           ) : ledger.length === 0 ? (
             <EmptyState icon={FileText} title="No transactions yet" />
           ) : (
+            <>
+            <MobileList aria-label="Statement entries">
+              {ledger.map((row) => (
+                <MobileCard
+                  key={row.id}
+                  title={LEDGER_LABEL[row.entryType] || row.entryType}
+                  subtitle={[formatDate(row.createdAt), row.notes].filter(Boolean).join(' · ')}
+                  aside={
+                    <>
+                      <p className="text-xs text-fg-subtle">Balance</p>
+                      <p className="font-semibold text-fg">{formatCurrency(row.runningBalance)}</p>
+                    </>
+                  }
+                  fields={[
+                    { label: c.debitLabel, value: Number(row.debitAmount) > 0 ? formatCurrency(row.debitAmount) : '—' },
+                    { label: c.creditLabel, value: Number(row.creditAmount) > 0 ? formatCurrency(row.creditAmount) : '—' },
+                  ]}
+                />
+              ))}
+            </MobileList>
+            <div className="hidden sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -480,6 +548,8 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
                 ))}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </Modal>

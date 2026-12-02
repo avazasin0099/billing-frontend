@@ -5,7 +5,7 @@ import { NumberInput } from './number-input';
 
 /** Shared control styling — every text input, select and textarea looks the same. */
 export const controlClass =
-  'w-full rounded-control border bg-surface text-sm text-fg placeholder:text-fg-subtle ' +
+  'w-full rounded-control border bg-surface text-base text-fg placeholder:text-fg-subtle sm:text-sm ' +
   'transition-colors duration-150 ' +
   'focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary ' +
   'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-subtle';

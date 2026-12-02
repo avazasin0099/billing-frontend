@@ -5,7 +5,7 @@ import { Badge, Input, Select } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { PageHeader, Tabs, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { toast } from '@/components/ui/toast';
 import { api, asList } from '@/services/api-client';
@@ -108,6 +108,34 @@ export default function ExpensesPage() {
     !book?.entries?.length ? (
       <EmptyState icon={BookOpen} title="No entries yet" />
     ) : (
+      <>
+      <MobileList aria-label="Book entries">
+        {book.entries.map((e: any) => (
+          <MobileCard
+            key={e.id}
+            title={e.description}
+            subtitle={formatDate(e.entryDate)}
+            aside={
+              Number(e.inflowAmount) > 0 ? (
+                <p className="font-semibold text-success">+{formatCurrency(e.inflowAmount)}</p>
+              ) : Number(e.outflowAmount) > 0 ? (
+                <p className="font-semibold text-danger">−{formatCurrency(e.outflowAmount)}</p>
+              ) : (
+                <p className="text-fg-subtle">—</p>
+              )
+            }
+            fields={
+              withMethod
+                ? [
+                    { label: 'Method', value: <Badge variant="neutral">{METHOD_LABEL[e.paymentMethod] || e.paymentMethod}</Badge> },
+                    { label: 'Reference', value: <span className="font-mono text-xs">{e.transactionReference || '—'}</span> },
+                  ]
+                : undefined
+            }
+          />
+        ))}
+      </MobileList>
+      <div className="hidden sm:block">
       <Table>
         <Thead>
           <Tr>
@@ -140,11 +168,13 @@ export default function ExpensesPage() {
           ))}
         </Tbody>
       </Table>
+      </div>
+      </>
     );
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Expenses & cash book"
           description="Shop running costs, and every rupee in and out of the cash drawer and bank."
@@ -202,6 +232,29 @@ export default function ExpensesPage() {
               }
             />
           ) : (
+            <>
+            <MobileList aria-label="Expenses">
+              {expenses.map((exp) => (
+                <MobileCard
+                  key={exp.id}
+                  title={exp.category}
+                  subtitle={formatDate(exp.expenseDate)}
+                  aside={
+                    <>
+                      <p className="font-semibold text-fg">{formatCurrency(exp.amount)}</p>
+                      <div className="mt-1">
+                        <Badge variant="neutral">{METHOD_LABEL[exp.paymentMethod] || exp.paymentMethod}</Badge>
+                      </div>
+                    </>
+                  }
+                  fields={[
+                    { label: 'Paid to', value: exp.recipientName || '—' },
+                    { label: 'Note', value: exp.notes || '—' },
+                  ]}
+                />
+              ))}
+            </MobileList>
+            <div className="hidden sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -230,6 +283,8 @@ export default function ExpensesPage() {
                 ))}
               </Tbody>
             </Table>
+            </div>
+            </>
           )
         ) : activeTab === 'cashbook' ? (
           bookTable(cashBook, false)

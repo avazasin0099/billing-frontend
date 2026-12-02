@@ -5,7 +5,7 @@ import { Card, Badge, Input, Select } from '@/components/ui/card';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { toast } from '@/components/ui/toast';
@@ -83,7 +83,7 @@ export default function StaffPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Staff & roles"
           description="Who can use Bill Pro at this shop, and what each role can do."
@@ -117,6 +117,23 @@ export default function StaffPage() {
         ) : staffList.length === 0 ? (
           <EmptyState icon={UserCog} title="No staff yet" />
         ) : (
+          <>
+          <MobileList aria-label="Staff">
+            {staffList.map((m) => (
+              <MobileCard
+                key={m.membershipId}
+                title={m.user?.name}
+                subtitle={m.user?.email || m.user?.phone || undefined}
+                aside={<Badge variant={roleVariant(m.role)}>{ROLES.find((r) => r.role === m.role)?.label || m.role}</Badge>}
+                fields={[
+                  { label: 'Phone', value: m.user?.phone || '—' },
+                  { label: 'Last sign-in', value: m.user?.lastLoginAt ? formatDate(m.user.lastLoginAt) : 'Never' },
+                  { label: 'Status', value: <StatusBadge status={m.user?.isActive === false ? 'INACTIVE' : 'ACTIVE'} /> },
+                ]}
+              />
+            ))}
+          </MobileList>
+          <div className="hidden sm:block">
           <Table>
             <Thead>
               <Tr>
@@ -145,6 +162,8 @@ export default function StaffPage() {
               ))}
             </Tbody>
           </Table>
+          </div>
+          </>
         )}
       </div>
 

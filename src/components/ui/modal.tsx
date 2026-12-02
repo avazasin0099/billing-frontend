@@ -93,7 +93,7 @@ export const Modal: React.FC<{
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-fg/40 dark:bg-black/60" aria-hidden="true" onMouseDown={() => onCloseRef.current()} />
       <div
         ref={panelRef}
@@ -103,11 +103,11 @@ export const Modal: React.FC<{
         aria-describedby={description ? `${id}-desc` : undefined}
         tabIndex={-1}
         className={cn(
-          'relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-lg focus:outline-none',
+          'relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-card border border-border bg-surface shadow-lg focus:outline-none sm:max-h-[90vh] sm:rounded-card',
           maxWidths[maxWidth]
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <h2 id={`${id}-title`} className="text-base font-semibold text-fg">
               {title}
@@ -122,10 +122,10 @@ export const Modal: React.FC<{
             <X />
           </IconButton>
         </div>
-        <div data-modal-body className="overflow-y-auto px-5 py-4">
+        <div data-modal-body className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           {children}
         </div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2/50 px-5 py-3">{footer}</div>}
+        {footer && <div className="pb-safe flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2/50 px-4 py-3 sm:px-5 [&>*]:flex-1 sm:[&>*]:flex-none">{footer}</div>}
       </div>
     </div>,
     document.body

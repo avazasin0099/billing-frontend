@@ -164,7 +164,7 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-4xl space-y-6">
+      <div className="max-w-4xl space-y-4 sm:space-y-6">
         <PageHeader title="Settings" description="Shop details printed on bills, printing and billing preferences." />
 
         {loadError && (

@@ -5,7 +5,7 @@ import { Badge, Input, Select } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { PageHeader, Tabs, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { toast } from '@/components/ui/toast';
 import { api, asList } from '@/services/api-client';
@@ -117,7 +117,7 @@ export default function InventoryPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5 lg:h-full lg:min-h-0">
         <PageHeader title="Stock" description="Current stock, low-stock alerts and every stock movement." />
 
         <div className="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-3">
@@ -168,6 +168,31 @@ export default function InventoryPage() {
             items.length === 0 ? (
               <EmptyState icon={Package} title="No products yet" description="Add products in Items to start tracking stock." />
             ) : (
+              <>
+              <MobileList aria-label="All stock">
+                {items.map((item) => (
+                  <MobileCard
+                    key={item.id}
+                    title={item.name}
+                    subtitle={<span className="font-mono">{item.sku}</span>}
+                    aside={stockBadge(item)}
+                    fields={[
+                      { label: 'In stock', value: <span className="font-medium text-fg">{Number(item.currentStock)} {unit(item)}</span> },
+                      { label: 'Reorder at', value: `${Number(item.reorderLevel)} ${unit(item)}` },
+                      { label: 'Selling price', value: formatCurrency(item.sellingPrice) },
+                      ...(isManager ? [{ label: 'Cost', value: formatCurrency(item.purchasePrice) }] : []),
+                    ]}
+                    actions={
+                      isManager && (
+                        <Button variant="secondary" size="sm" onClick={() => openAdjust(item)}>
+                          <SlidersHorizontal /> Count
+                        </Button>
+                      )
+                    }
+                  />
+                ))}
+              </MobileList>
+              <div className="hidden h-full sm:block">
               <Table>
                 <Thead>
                   <Tr>
@@ -212,11 +237,42 @@ export default function InventoryPage() {
                   ))}
                 </Tbody>
               </Table>
+              </div>
+              </>
             )
           ) : activeTab === 'alerts' ? (
             alerts.length === 0 ? (
               <EmptyState icon={CircleCheck} title="All stock levels are healthy" description="No product is at or below its reorder level." />
             ) : (
+              <>
+              <MobileList aria-label="Low stock">
+                {alerts.map((item) => (
+                  <MobileCard
+                    key={item.id}
+                    title={item.name}
+                    aside={
+                      <p className="font-semibold text-danger">
+                        {Number(item.currentStock)} {unit(item)}
+                      </p>
+                    }
+                    fields={[
+                      { label: 'Reorder at', value: `${Number(item.reorderLevel)} ${unit(item)}` },
+                      {
+                        label: 'Short by',
+                        value: `${Math.max(0, Number(item.reorderLevel) - Number(item.currentStock))} ${unit(item)}`,
+                      },
+                    ]}
+                    actions={
+                      isManager && (
+                        <Button variant="secondary" size="sm" onClick={() => openAdjust(item)}>
+                          <SlidersHorizontal /> Count
+                        </Button>
+                      )
+                    }
+                  />
+                ))}
+              </MobileList>
+              <div className="hidden h-full sm:block">
               <Table>
                 <Thead>
                   <Tr>
@@ -255,10 +311,32 @@ export default function InventoryPage() {
                   ))}
                 </Tbody>
               </Table>
+              </div>
+              </>
             )
           ) : movements.length === 0 ? (
             <EmptyState icon={History} title="No stock movements yet" />
           ) : (
+            <>
+            <MobileList aria-label="Stock movements">
+              {movements.map((mov) => {
+                const q = Number(mov.quantity);
+                return (
+                  <MobileCard
+                    key={mov.id}
+                    title={mov.item?.name}
+                    subtitle={formatDate(mov.createdAt)}
+                    aside={<p className={q > 0 ? 'font-semibold text-success' : 'font-semibold text-danger'}>{q > 0 ? `+${q}` : q}</p>}
+                    fields={[
+                      { label: 'Type', value: <Badge variant="neutral">{MOVEMENT_LABEL[mov.movementType] || mov.movementType}</Badge> },
+                      ...(isManager ? [{ label: 'Unit cost', value: formatCurrency(mov.unitCost) }] : []),
+                      { label: 'Note', className: 'col-span-2', value: mov.notes || mov.referenceType },
+                    ]}
+                  />
+                );
+              })}
+            </MobileList>
+            <div className="hidden h-full sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -290,6 +368,8 @@ export default function InventoryPage() {
                 })}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </div>

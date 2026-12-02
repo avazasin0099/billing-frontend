@@ -7,7 +7,7 @@ export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement> & { con
   containerClassName,
   ...props
 }) => (
-  <div className={cn('h-full w-full overflow-auto rounded-card border border-border bg-surface', containerClassName)}>
+  <div className={cn('h-full w-full overflow-auto overscroll-x-contain rounded-card border border-border bg-surface', containerClassName)}>
     <table className={cn('w-full text-left text-sm text-fg tabular-nums', className)} {...props}>
       {children}
     </table>
@@ -43,7 +43,7 @@ export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement> & CellExt
   numeric,
   ...props
 }) => (
-  <th scope="col" className={cn('whitespace-nowrap px-4 py-2.5 font-medium', numeric && 'text-right', className)} {...props}>
+  <th scope="col" className={cn('whitespace-nowrap px-3 py-2.5 font-medium sm:px-4', numeric && 'text-right', className)} {...props}>
     {children}
   </th>
 );
@@ -54,7 +54,58 @@ export const Td: React.FC<React.TdHTMLAttributes<HTMLTableCellElement> & CellExt
   numeric,
   ...props
 }) => (
-  <td className={cn('px-4 py-3 text-fg-muted', numeric && 'whitespace-nowrap text-right tabular-nums', className)} {...props}>
+  <td className={cn('px-3 py-3 text-fg-muted sm:px-4', numeric && 'whitespace-nowrap text-right tabular-nums', className)} {...props}>
     {children}
   </td>
+);
+
+/* ------------------------------------------------------------------ */
+/*  Mobile card list — shown below `sm` in place of a wide table.      */
+/*  Purely presentational: pages map the same rows / handlers.         */
+/* ------------------------------------------------------------------ */
+
+export const MobileList: React.FC<React.HTMLAttributes<HTMLUListElement>> = ({ children, className, ...props }) => (
+  <ul className={cn('space-y-2.5 sm:hidden', className)} {...props}>
+    {children}
+  </ul>
+);
+
+export const MobileCard: React.FC<{
+  /** Primary line, e.g. invoice number or item name. */
+  title: React.ReactNode;
+  /** Secondary line under the title. */
+  subtitle?: React.ReactNode;
+  /** Right side of the title row: amount or status badge. */
+  aside?: React.ReactNode;
+  /** Optional leading element (thumbnail / avatar). */
+  leading?: React.ReactNode;
+  /** Key/value pairs shown in a 2-column grid. */
+  fields?: { label: React.ReactNode; value: React.ReactNode; className?: string }[];
+  /** Buttons row at the bottom. */
+  actions?: React.ReactNode;
+  className?: string;
+  children?: React.ReactNode;
+}> = ({ title, subtitle, aside, leading, fields, actions, className, children }) => (
+  <li className={cn('rounded-card border border-border bg-surface p-3.5 text-sm tabular-nums', className)}>
+    <div className="flex items-start gap-3">
+      {leading}
+      <div className="min-w-0 flex-1">
+        <div className="break-words font-medium text-fg">{title}</div>
+        {subtitle && <div className="mt-0.5 text-xs text-fg-subtle">{subtitle}</div>}
+      </div>
+      {aside && <div className="shrink-0 text-right">{aside}</div>}
+    </div>
+    {fields && fields.length > 0 && (
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-3">
+        {fields.map((f, i) => (
+          <div key={i} className={cn('min-w-0', f.className)}>
+            <dt className="text-xs text-fg-subtle">{f.label}</dt>
+            <dd className="mt-0.5 break-words text-fg-muted">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    {children}
+    {actions && <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">{actions}</div>}
+  </li>
 );

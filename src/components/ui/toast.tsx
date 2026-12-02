@@ -61,7 +61,7 @@ export const Toaster: React.FC = () => {
 
   return createPortal(
     <div
-      className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 no-print"
+      className="pointer-events-none fixed right-3 top-3 z-[60] sm:bottom-4 sm:right-4 sm:top-auto flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2 no-print"
       aria-live="polite"
       aria-relevant="additions"
     >

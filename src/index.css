@@ -92,6 +92,14 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer utilities {
+  /* Keep content clear of the iPhone home indicator. */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }
 
@@ -116,6 +124,13 @@
     background: rgb(var(--surface));
     color: rgb(var(--fg-muted));
     font: 600 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Keyboard-shortcut hints are noise on touch-only devices. */
+  @media (hover: none) and (pointer: coarse) {
+    kbd {
+      display: none !important;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

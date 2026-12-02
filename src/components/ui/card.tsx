@@ -10,13 +10,13 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement> & { padded?: bo
   padded = true,
   ...props
 }) => (
-  <div className={cn('rounded-card border border-border bg-surface text-fg shadow-sm', padded && 'p-5', className)} {...props}>
+  <div className={cn('rounded-card border border-border bg-surface text-fg shadow-sm', padded && 'p-4 sm:p-5', className)} {...props}>
     {children}
   </div>
 );
 
 export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
-  <div className={cn('mb-4 flex items-center justify-between gap-3 border-b border-border pb-4', className)} {...props}>
+  <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4', className)} {...props}>
     {children}
   </div>
 );

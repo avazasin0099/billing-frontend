@@ -15,7 +15,7 @@ export const PageHeader: React.FC<{
       <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>
       {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
     </div>
-    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">{actions}</div>}
   </div>
 );
 
@@ -48,7 +48,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className={cn('inline-flex rounded-card border border-border bg-surface-2 p-1', fullWidth && 'flex w-full', className)}
+      className={cn('inline-flex max-w-full overflow-x-auto rounded-card border border-border bg-surface-2 p-1', fullWidth && 'flex w-full', className)}
     >
       {items.map((it, idx) => {
         const active = it.value === value;
@@ -66,7 +66,7 @@ export function Tabs<T extends string>({
             onClick={() => onChange(it.value)}
             onKeyDown={(e) => onKeyDown(e, idx)}
             className={cn(
-              'inline-flex h-8 items-center justify-center gap-1.5 rounded-control px-3 text-sm font-medium transition-colors',
+              'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors',
               fullWidth && 'flex-1',
               active ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             )}

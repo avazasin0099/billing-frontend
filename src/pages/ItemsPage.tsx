@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Input, Select } from '@/components/ui/card';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -199,7 +199,7 @@ export default function ItemsPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5 lg:h-full lg:min-h-0">
         <PageHeader
           title="Items"
           description="Your product catalog: prices, GST, HSN codes and barcodes."
@@ -225,7 +225,7 @@ export default function ItemsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             icon={<Search />}
-            containerClassName="max-w-md"
+            containerClassName="min-w-0 sm:max-w-md"
           />
           <Button type="submit" variant="secondary">
             Search
@@ -251,6 +251,80 @@ export default function ItemsPage() {
               }
             />
           ) : (
+            <>
+            <MobileList aria-label="Products">
+              {items.map((item) => {
+                const Icon = categoryIcon(item.category);
+                const stock = Number(item.currentStock);
+                return (
+                  <MobileCard
+                    key={item.id}
+                    leading={
+                      <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-2 text-fg-subtle">
+                        {item.imageUrl ? (
+                          <img src={item.imageUrl} alt="" width={40} height={40} loading="lazy" className="size-full object-cover" />
+                        ) : (
+                          <Icon className="size-5" strokeWidth={1.5} aria-hidden="true" />
+                        )}
+                      </span>
+                    }
+                    title={item.name}
+                    subtitle={item.category || 'General'}
+                    aside={
+                      <>
+                        <p className="font-semibold text-fg">{formatCurrency(item.sellingPrice)}</p>
+                        <div className="mt-1">
+                          <StatusBadge status={item.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                        </div>
+                      </>
+                    }
+                    fields={[
+                      {
+                        label: 'Stock',
+                        value: (
+                          <span
+                            className={stock <= 0 ? 'font-medium text-danger' : stock <= Number(item.reorderLevel) ? 'font-medium text-warning' : 'text-fg'}
+                          >
+                            {stock} {item.unit?.code || 'pcs'}
+                          </span>
+                        ),
+                      },
+                      { label: 'GST', value: `${Number(item.gstRate)}%` },
+                      ...(isManager ? [{ label: 'Cost', value: formatCurrency(item.purchasePrice) }] : []),
+                      { label: 'HSN', value: <span className="font-mono text-xs">{item.hsnCode || '—'}</span> },
+                      {
+                        label: 'Barcode / SKU',
+                        className: 'col-span-2',
+                        value: (
+                          <span className="font-mono text-xs">
+                            {item.barcode || '—'}
+                            {item.sku ? ` · ${item.sku}` : ''}
+                          </span>
+                        ),
+                      },
+                    ]}
+                    actions={
+                      isManager && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className={item.isActive ? 'text-danger hover:bg-danger-soft hover:text-danger' : undefined}
+                            onClick={() => setToggleTarget(item)}
+                          >
+                            <Power /> {item.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                          <Button size="sm" variant="secondary" onClick={() => openEditModal(item)}>
+                            <Pencil /> Edit
+                          </Button>
+                        </>
+                      )
+                    }
+                  />
+                );
+              })}
+            </MobileList>
+            <div className="hidden h-full sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -331,6 +405,8 @@ export default function ItemsPage() {
                 })}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </div>

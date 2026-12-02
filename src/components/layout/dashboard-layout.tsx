@@ -27,7 +27,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas font-sans text-fg antialiased">
+    <div className="flex h-dvh overflow-hidden bg-canvas font-sans text-fg antialiased">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-fg"
@@ -35,9 +35,9 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
         Skip to content
       </a>
       <Sidebar mobileOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-      <div className="flex h-screen min-w-0 flex-1 flex-col">
+      <div className="flex h-dvh min-w-0 flex-1 flex-col">
         <Topbar onOpenMenu={() => setMenuOpen(true)} />
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-4 focus:outline-none sm:p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-3 focus:outline-none sm:p-4 lg:p-6">
           <div className="mx-auto h-full max-w-[1600px]">{children}</div>
         </main>
       </div>

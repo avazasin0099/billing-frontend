@@ -95,7 +95,7 @@ const NavLink: React.FC<{ item: NavItem; active: boolean; onNavigate?: () => voi
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex h-9 items-center gap-3 rounded-control px-3 text-sm transition-colors',
+        'relative flex h-10 items-center gap-3 rounded-control px-3 text-sm transition-colors lg:h-9',
         active ? 'bg-primary-soft font-medium text-accent' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
       )}
     >
@@ -168,7 +168,7 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
       <aside
         aria-label="Main navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-border bg-surface transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-64 max-w-[85vw] shrink-0 flex-col border-r border-border bg-surface transition-transform duration-200 lg:static lg:translate-x-0',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >

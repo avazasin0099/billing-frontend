@@ -101,7 +101,7 @@ export default function GstReportsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="GST reports"
           description="Monthly outward supplies and tax liability, for your CA or GST filing."

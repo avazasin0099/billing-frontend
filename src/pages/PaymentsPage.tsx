@@ -4,7 +4,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Badge, Input, Select } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/table';
+import { Table, Thead, Tbody, Tr, Th, Td, MobileList, MobileCard } from '@/components/ui/table';
 import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/ui/page';
 import { toast } from '@/components/ui/toast';
 import { api, asList } from '@/services/api-client';
@@ -95,7 +95,7 @@ export default function PaymentsPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5 lg:h-full lg:min-h-0">
         <PageHeader
           title="Payments"
           description="Money received from customers against bills and udhaar."
@@ -111,7 +111,7 @@ export default function PaymentsPage() {
             label="Payment method"
             value={methodFilter}
             onChange={(e) => setMethodFilter(e.target.value)}
-            containerClassName="w-full max-w-xs"
+            containerClassName="w-full sm:max-w-xs"
           >
             <option value="">All methods</option>
             {Object.entries(METHOD_LABEL).map(([v, l]) => (
@@ -139,6 +139,31 @@ export default function PaymentsPage() {
               }
             />
           ) : (
+            <>
+            <MobileList aria-label="Payments">
+              {payments.map((p) => (
+                <MobileCard
+                  key={p.id}
+                  title={p.customer?.name || 'Walk-in customer'}
+                  subtitle={formatDate(p.paymentDate)}
+                  aside={
+                    <>
+                      <p className={Number(p.amount) < 0 ? 'font-semibold text-danger' : 'font-semibold text-fg'}>
+                        {formatCurrency(p.amount)}
+                      </p>
+                      <div className="mt-1">
+                        <Badge variant="neutral">{METHOD_LABEL[p.paymentMethod] || p.paymentMethod}</Badge>
+                      </div>
+                    </>
+                  }
+                  fields={[
+                    { label: 'Reference', value: <span className="font-mono text-xs">{p.transactionReference || '—'}</span> },
+                    { label: 'Invoice', value: <span className="font-mono text-xs">{p.invoice?.invoiceNumber || '—'}</span> },
+                  ]}
+                />
+              ))}
+            </MobileList>
+            <div className="hidden h-full sm:block">
             <Table>
               <Thead>
                 <Tr>
@@ -167,6 +192,8 @@ export default function PaymentsPage() {
                 ))}
               </Tbody>
             </Table>
+            </div>
+            </>
           )}
         </div>
       </div>

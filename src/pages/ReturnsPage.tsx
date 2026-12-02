@@ -141,7 +141,7 @@ export default function ReturnsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Sales returns"
           description="Find the original bill, choose what came back, and issue a GST credit note. Stock is added back automatically."
@@ -154,7 +154,7 @@ export default function ReturnsPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
             <Card>
               <CardHeader>
@@ -209,8 +209,8 @@ export default function ReturnsPage() {
                         const qty = returnQtys[line.itemId] || 0;
                         const maxQty = Math.max(0, Number(line.quantity) - Number(line.returnedQuantity || 0));
                         return (
-                          <li key={line.id || line.itemId} className="flex items-center justify-between gap-3 p-3">
-                            <div className="min-w-0 flex-1">
+                          <li key={line.id || line.itemId} className="flex flex-wrap items-center justify-between gap-3 p-3 sm:flex-nowrap">
+                            <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                               <p className="truncate text-sm font-medium text-fg">{line.itemName}</p>
                               {line.description && <p className="whitespace-pre-line break-words text-xs text-fg-muted">{line.description}</p>}
                               <p className="text-xs text-fg-muted">
@@ -219,8 +219,8 @@ export default function ReturnsPage() {
                                 {line.gstRate}% GST
                               </p>
                             </div>
-                            <div className="flex items-center rounded-control border border-border-strong">
-                              <IconButton size="sm" label={`Return one less ${line.itemName}`} onClick={() => handleQtyChange(line.itemId, maxQty, qty - 1)} disabled={qty <= 0}>
+                            <div className="ml-auto flex items-center rounded-control border border-border-strong sm:ml-0">
+                              <IconButton size="sm" className="size-9 sm:size-8" label={`Return one less ${line.itemName}`} onClick={() => handleQtyChange(line.itemId, maxQty, qty - 1)} disabled={qty <= 0}>
                                 <Minus />
                               </IconButton>
                               <label htmlFor={`ret-${line.itemId}`} className="sr-only">
@@ -234,7 +234,7 @@ export default function ReturnsPage() {
                                 onChange={(e) => handleQtyChange(line.itemId, maxQty, Number(e.target.value))}
                                 className="h-8 w-12 bg-transparent text-center text-sm font-semibold text-fg focus:outline-none"
                               />
-                              <IconButton size="sm" label={`Return one more ${line.itemName}`} onClick={() => handleQtyChange(line.itemId, maxQty, qty + 1)} disabled={qty >= maxQty}>
+                              <IconButton size="sm" className="size-9 sm:size-8" label={`Return one more ${line.itemName}`} onClick={() => handleQtyChange(line.itemId, maxQty, qty + 1)} disabled={qty >= maxQty}>
                                 <Plus />
                               </IconButton>
                             </div>
@@ -305,7 +305,7 @@ export default function ReturnsPage() {
               ) : recentInvoices.length === 0 ? (
                 <EmptyState icon={Receipt} title="No bills yet" />
               ) : (
-                <ul className="max-h-[500px] divide-y divide-border overflow-y-auto">
+                <ul className="divide-y divide-border lg:max-h-[500px] lg:overflow-y-auto">
                   {recentInvoices.map((inv) => (
                     <li key={inv.id}>
                       <button
