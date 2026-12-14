@@ -216,8 +216,15 @@ export const A4Invoice: React.FC<{
           'Goods once sold will not be taken back or exchanged.',
           `All disputes are subject to the jurisdiction of ${shopState || 'the local courts'}.`,
           'Interest @ 18% p.a. will be charged on overdue payments.',
-          'This is a computer generated invoice and does not require a physical signature (unless stated otherwise).',
+          // A stamp alone is not a signature, so the note stays true with only a stamp.
+          settings.invoiceSignature
+            ? 'This is a computer generated invoice.'
+            : 'This is a computer generated invoice and does not require a physical signature (unless stated otherwise).',
         ];
+
+  const stamp: string = settings.invoiceStamp || '';
+  const signature: string = settings.invoiceSignature || '';
+  const inkFilter = mono ? 'grayscale(1)' : undefined;
 
   const headSep = `1px solid ${C.headSep}`;
   const vRule = `1px solid ${C.border}`;
@@ -472,7 +479,54 @@ export const A4Invoice: React.FC<{
               ].map(([head, foot], i) => (
                 <div key={head} style={{ textAlign: 'center', padding: '0 14px', borderLeft: i === 1 ? `1px solid ${C.border}` : undefined }}>
                   <div style={{ color: C.accent, fontWeight: 700 }}>{head}</div>
-                  <div style={{ height: 44, borderBottom: `1px solid ${C.ink}`, margin: '0 6px' }} />
+                  {i === 0 && (stamp || signature) ? (
+                    <div
+                      style={{
+                        // Signature on the left, stamp on the right, both inside the box.
+                        // Same 44px as the blank signature line: adding images never makes the bill longer.
+                        height: 44,
+                        borderBottom: `1px solid ${C.ink}`,
+                        margin: '0 6px',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: stamp && signature ? 'space-between' : 'center',
+                        gap: 6,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {signature && (
+                        <img
+                          src={signature}
+                          alt=""
+                          style={{
+                            minWidth: 0,
+                            maxWidth: stamp ? 'calc(100% - 50px)' : '90%',
+                            maxHeight: 40,
+                            objectFit: 'contain',
+                            marginBottom: 2,
+                            filter: inkFilter,
+                          }}
+                        />
+                      )}
+                      {stamp && (
+                        <img
+                          src={stamp}
+                          alt=""
+                          style={{
+                            flexShrink: 0,
+                            alignSelf: 'center',
+                            maxWidth: 44,
+                            maxHeight: 44,
+                            objectFit: 'contain',
+                            opacity: 0.9,
+                            filter: inkFilter,
+                          }}
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ height: 44, borderBottom: `1px solid ${C.ink}`, margin: '0 6px' }} />
+                  )}
                   <div style={{ marginTop: 5, fontSize: 11.5 }}>{foot}</div>
                 </div>
               ))}

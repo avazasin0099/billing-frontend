@@ -5,6 +5,9 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/card';
 import { BrandMark } from '@/components/layout/sidebar';
 import { api } from '@/services/api-client';
+import { storeLoginSession } from '@/lib/session';
+import { refreshCachedShopAfterSignIn } from '@/lib/shop-sync';
+import { toast } from '@/components/ui/toast';
 import { BUSINESS_TYPES, getBusinessType } from '@/lib/business-types';
 import { cn } from '@/lib/utils';
 
@@ -140,11 +143,22 @@ export default function SignupPage() {
       });
 
       if (data.tokens?.accessToken) {
-        localStorage.setItem('billpro_token', data.tokens.accessToken);
-        localStorage.setItem('billpro_refresh_token', data.tokens.refreshToken);
-        localStorage.setItem('billpro_user', JSON.stringify(data.user));
-        localStorage.setItem('billpro_shop', JSON.stringify(data.shop));
-        localStorage.setItem('billpro_shop_id', data.shop.id);
+        let warning;
+        try {
+          warning = storeLoginSession(data);
+        } catch {
+          // Not signed in on this device: revoke the refresh token the server just issued.
+          api.post('/auth/logout', { refreshToken: data.tokens?.refreshToken }).catch(() => {});
+          // The account exists on the server now: don't let the user sign up again.
+          toast.error(
+            'Account created, but not signed in on this device',
+            "This browser's storage is full or blocked. Clear old browser data (or use another browser), then sign in with your new account."
+          );
+          navigate('/login');
+          return;
+        }
+        refreshCachedShopAfterSignIn();
+        if (warning) toast.warning(warning.title, warning.description);
         navigate('/dashboard');
       }
     } catch (err: any) {

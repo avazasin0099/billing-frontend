@@ -24,7 +24,9 @@ const totalTax = (inv: Partial<Invoice>) =>
 export default function InvoicesPage() {
   const { isManager, shop } = useSession();
   // Reprint format defaults to the shop's printer setting.
-  const [printFormat, setPrintFormat] = useState<BillFormat>((shop?.settings?.thermalPrinterWidth as BillFormat) || '3inch');
+  // Follows the setting live (it may be refreshed from the server) until the user picks one here.
+  const [chosenFormat, setPrintFormat] = useState<BillFormat | null>(null);
+  const printFormat: BillFormat = chosenFormat ?? ((shop?.settings?.thermalPrinterWidth as BillFormat) || '3inch');
   const [printColor, setPrintColor] = usePrintColor();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [search, setSearch] = useState('');

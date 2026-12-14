@@ -7,6 +7,9 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Tabs } from '@/components/ui/page';
 import { BrandMark } from '@/components/layout/sidebar';
 import { api } from '@/services/api-client';
+import { storeLoginSession } from '@/lib/session';
+import { refreshCachedShopAfterSignIn } from '@/lib/shop-sync';
+import { toast } from '@/components/ui/toast';
 
 type LoginMode = 'password' | 'pin';
 
@@ -22,11 +25,16 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const storeSession = (data: any) => {
-    localStorage.setItem('billpro_token', data.tokens.accessToken);
-    localStorage.setItem('billpro_refresh_token', data.tokens.refreshToken);
-    localStorage.setItem('billpro_user', JSON.stringify(data.user));
-    localStorage.setItem('billpro_shop', JSON.stringify(data.shop));
-    localStorage.setItem('billpro_shop_id', data.shop.id);
+    let warning;
+    try {
+      warning = storeLoginSession(data); // throws if the shop cannot be stored at all
+    } catch (err) {
+      // Not signed in on this device: revoke the refresh token the server just issued.
+      api.post('/auth/logout', { refreshToken: data.tokens?.refreshToken }).catch(() => {});
+      throw err;
+    }
+    refreshCachedShopAfterSignIn(); // brings the bill images, which sign-in leaves out
+    if (warning) toast.warning(warning.title, warning.description);
   };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {

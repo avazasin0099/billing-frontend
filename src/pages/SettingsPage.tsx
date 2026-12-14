@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Printer, Save, Store, Sun, Moon, Monitor, Palette, ReceiptIndianRupee as Receipt, Check, Upload, Trash2, ImageIcon } from 'lucide-react';
-import { resizeImageToDataUrl } from '@/lib/image';
+import { Printer, Save, Store, Sun, Moon, Monitor, Palette, ReceiptIndianRupee as Receipt, Check, Upload, Trash2, ImageIcon, Stamp } from 'lucide-react';
+import { resizeImage, type ResizeImageOptions } from '@/lib/image';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardHeader, CardTitle, Input, Textarea } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { toast } from '@/components/ui/toast';
 import { api } from '@/services/api-client';
 import { applyTheme, getStoredTheme, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { saveCachedShop, shopCacheWarning, useSession } from '@/lib/session';
 
 type PrinterWidth = '3inch' | '2inch' | 'a4';
 
@@ -55,7 +56,141 @@ function ChoiceGroup<T extends string>({
   );
 }
 
+/** Image picker with preview, Upload/Change and Remove buttons. The image is resized in the browser. */
+function ImageUpload({
+  label,
+  noun,
+  hint,
+  value,
+  onChange,
+  resizeOptions,
+  previewClassName = 'size-20',
+  onBusyChange,
+  readOnlyReason,
+}: {
+  /** When set, the image can be seen but not changed; the reason is shown instead of the buttons. */
+  readOnlyReason?: string;
+  /** Called with +1 when processing starts and -1 when it ends. */
+  onBusyChange?: (delta: 1 | -1) => void;
+  label: string;
+  /** Lower-case name used on buttons and toasts, e.g. "logo". */
+  noun: string;
+  hint: string;
+  value: string;
+  onChange: (dataUrl: string) => void;
+  resizeOptions?: ResizeImageOptions;
+  previewClassName?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Only the latest pick may update the value (a large earlier photo can finish later).
+  const latestRequest = useRef(0);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const title = noun.charAt(0).toUpperCase() + noun.slice(1);
+
+  // A photo that finishes after this uploader is gone must not change the form.
+  useEffect(
+    () => () => {
+      latestRequest.current++;
+    },
+    []
+  );
+
+  // Tell the page while a photo is being processed, so it can hold "Save settings".
+  useEffect(() => {
+    if (!isProcessing) return;
+    onBusyChange?.(1);
+    return () => onBusyChange?.(-1);
+  }, [isProcessing, onBusyChange]);
+
+  const handleChosen = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // let the same file be picked again
+    if (!file) return;
+    const request = ++latestRequest.current;
+    setIsProcessing(true);
+    try {
+      const { dataUrl, paper } = await resizeImage(file, resizeOptions);
+      if (request !== latestRequest.current) return;
+      onChange(dataUrl);
+      if (paper === 'none-found') {
+        toast.warning(
+          `${title} added, background kept`,
+          'No plain white paper was found around the ink, so the image is used as it is. For a clean print, photograph it on plain white paper and crop the photo so only the paper shows. Click "Save settings" to keep it.'
+        );
+      } else {
+        toast.info(`${title} ready`, 'Click "Save settings" to keep it.');
+      }
+    } catch (err: any) {
+      if (request === latestRequest.current) toast.error(`${title} not added`, err.message);
+    } finally {
+      if (request === latestRequest.current) setIsProcessing(false);
+    }
+  };
+
+  const remove = () => {
+    latestRequest.current++; // a photo still processing must not bring it back
+    setIsProcessing(false);
+    onChange('');
+  };
+
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium text-fg">{label}</p>
+      <div className="flex items-center gap-4">
+        <div
+          className={cn(
+            'flex shrink-0 items-center justify-center overflow-hidden rounded-card border border-border bg-white p-1',
+            previewClassName
+          )}
+        >
+          {value ? (
+            <img src={value} alt={label} className="max-h-full max-w-full object-contain" />
+          ) : (
+            <ImageIcon className="size-7 text-fg-subtle" aria-hidden="true" />
+          )}
+        </div>
+        <div className="min-w-0 space-y-2">
+          {readOnlyReason ? (
+            <p className="text-xs text-fg-muted">{readOnlyReason}</p>
+          ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              isLoading={isProcessing}
+              disabled={isProcessing}
+              onClick={() => inputRef.current?.click()}
+            >
+              <Upload /> {value ? `Change ${noun}` : `Upload ${noun}`}
+            </Button>
+            {value && (
+              <Button type="button" variant="ghost" size="sm" onClick={remove}>
+                <Trash2 /> Remove
+              </Button>
+            )}
+          </div>
+          )}
+          <p className="text-xs text-fg-subtle">{hint}</p>
+        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={handleChosen}
+        />
+      </div>
+    </div>
+  );
+}
+
+// Signature and stamp photos: keep enough detail for print and drop the white paper.
+// Capped at 120 KB each so logo + stamp + signature stay well inside the browser's storage.
+const INK_IMAGE: ResizeImageOptions = { maxSize: 480, maxBytes: 120_000, transparentWhite: true };
+
 export default function SettingsPage() {
+  const { isOwner } = useSession();
   // Start EMPTY and load the real shop. (Previously these were pre-filled with a demo shop,
   // and saving without a successful load wrote that fake GSTIN/address onto the real shop.)
   const [shopName, setShopName] = useState('');
@@ -64,19 +199,8 @@ export default function SettingsPage() {
   const [invoiceTagline, setInvoiceTagline] = useState('');
   const [invoiceTerms, setInvoiceTerms] = useState('');
   const [invoiceLogo, setInvoiceLogo] = useState('');
-  const logoInputRef = useRef<HTMLInputElement>(null);
-
-  const handleLogoChosen = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // let the same file be picked again
-    if (!file) return;
-    try {
-      setInvoiceLogo(await resizeImageToDataUrl(file));
-      toast.info('Logo ready', 'Click "Save settings" to keep it.');
-    } catch (err: any) {
-      toast.error('Logo not added', err.message);
-    }
-  };
+  const [invoiceStamp, setInvoiceStamp] = useState('');
+  const [invoiceSignature, setInvoiceSignature] = useState('');
   const [address, setAddress] = useState('');
   const [gstin, setGstin] = useState('');
   const [printerWidth, setPrinterWidth] = useState<PrinterWidth>('3inch');
@@ -85,7 +209,13 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  // Images still being processed: saving now would send the old image.
+  const [busyUploads, setBusyUploads] = useState(0);
+  const onUploadBusy = React.useCallback((delta: 1 | -1) => setBusyUploads((n) => Math.max(0, n + delta)), []);
   const [theme, setTheme] = useState<Theme>(getStoredTheme());
+  // What was loaded, and for which shop. Images go in the save only when changed here, so a
+  // stamp or signature changed meanwhile on another device is not overwritten with this copy.
+  const loaded = useRef<{ shopId: string | null; images: Record<string, string> }>({ shopId: null, images: {} });
 
   const load = () => {
     setIsLoading(true);
@@ -93,12 +223,22 @@ export default function SettingsPage() {
     api
       .get('/staff/settings')
       .then((shop) => {
+        loaded.current = {
+          shopId: shop?.id ?? null,
+          images: {
+            invoiceLogo: shop?.settings?.invoiceLogo || '',
+            invoiceStamp: shop?.settings?.invoiceStamp || '',
+            invoiceSignature: shop?.settings?.invoiceSignature || '',
+          },
+        };
         setShopName(shop?.name || '');
         setPhone(shop?.phone || '');
         setEmail(shop?.email || '');
         setInvoiceTagline(shop?.settings?.invoiceTagline || '');
         setInvoiceTerms(shop?.settings?.invoiceTerms || '');
         setInvoiceLogo(shop?.settings?.invoiceLogo || '');
+        setInvoiceStamp(shop?.settings?.invoiceStamp || '');
+        setInvoiceSignature(shop?.settings?.invoiceSignature || '');
         setAddress(shop?.address || '');
         setGstin(shop?.gstin || '');
         setPrinterWidth(shop?.settings?.thermalPrinterWidth || '3inch');
@@ -118,6 +258,28 @@ export default function SettingsPage() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busyUploads > 0) {
+      toast.info('Image still processing', 'Wait a moment, then click "Save settings" again.');
+      return;
+    }
+    let currentShopId: string | null = null;
+    try {
+      currentShopId = localStorage.getItem('billpro_shop_id');
+    } catch {
+      /* treated as a different shop below */
+    }
+    if (!loaded.current.shopId || currentShopId !== loaded.current.shopId) {
+      toast.error('Settings not saved', 'You switched shop or account in another tab. Reload this page, then make your changes again.');
+      return;
+    }
+    // Only the images changed on this page (stamp and signature only for the owner).
+    const changedImages: Record<string, string> = {};
+    const images: Record<string, string> = { invoiceLogo, ...(isOwner ? { invoiceStamp, invoiceSignature } : {}) };
+    for (const [key, value] of Object.entries(images)) {
+      if (value !== loaded.current.images[key]) changedImages[key] = value;
+    }
+    // What the form showed when Save was clicked (an image may be picked while this save runs).
+    const shown = { invoiceLogo, invoiceStamp, invoiceSignature };
     setIsSaving(true);
     try {
       const updated = await api.patch('/staff/settings', {
@@ -129,7 +291,8 @@ export default function SettingsPage() {
         settings: {
           invoiceTagline: invoiceTagline.trim(),
           invoiceTerms: invoiceTerms.trim(),
-          invoiceLogo,
+          // Unchanged images are left out: the server keeps what it has.
+          ...changedImages,
           thermalPrinterWidth: printerWidth,
           enableNegativeStock,
           invoicePrefix,
@@ -137,24 +300,43 @@ export default function SettingsPage() {
         },
       });
       // Keep the cached shop (used by the top bar and printed receipts) in sync.
+      let cached: any = {};
       try {
-        const cached = JSON.parse(localStorage.getItem('billpro_shop') || '{}');
-        localStorage.setItem(
-          'billpro_shop',
-          JSON.stringify({
-            ...cached,
-            name: updated?.name ?? shopName,
-            phone: updated?.phone ?? phone,
-            email: updated?.email ?? email,
-            address: updated?.address ?? address,
-            gstin: updated?.gstin ?? gstin,
-            settings: updated?.settings ?? cached.settings,
-          })
-        );
+        cached = JSON.parse(localStorage.getItem('billpro_shop') || '{}');
       } catch {
-        /* ignore */
+        /* corrupt cache: rebuild it below */
       }
-      toast.success('Settings saved');
+      // The server returns the whole shop (id, state code, ...), so the cache is complete even
+      // when the old copy was missing or corrupt.
+      const nextShop = {
+        ...cached,
+        ...(updated && typeof updated === 'object' ? updated : {}),
+        name: updated?.name ?? shopName,
+        phone: updated?.phone ?? phone,
+        email: updated?.email ?? email,
+        address: updated?.address ?? address,
+        gstin: updated?.gstin ?? gstin,
+        settings: updated?.settings ?? cached.settings,
+      };
+      // The server's images are now the baseline (and on screen), including any changed elsewhere.
+      if (updated?.settings) {
+        const saved = {
+          invoiceLogo: updated.settings.invoiceLogo || '',
+          invoiceStamp: updated.settings.invoiceStamp || '',
+          invoiceSignature: updated.settings.invoiceSignature || '',
+        };
+        loaded.current.images = saved;
+        // Only where the form still shows what was sent: an image picked during the save stays
+        // (it differs from the new baseline, so the next save sends it).
+        setInvoiceLogo((cur) => (cur === shown.invoiceLogo ? saved.invoiceLogo : cur));
+        setInvoiceStamp((cur) => (cur === shown.invoiceStamp ? saved.invoiceStamp : cur));
+        setInvoiceSignature((cur) => (cur === shown.invoiceSignature ? saved.invoiceSignature : cur));
+      } else {
+        loaded.current.images = { ...loaded.current.images, ...changedImages };
+      }
+      const warning = shopCacheWarning(saveCachedShop(nextShop));
+      if (warning) toast.warning(`Settings saved. ${warning.title}`, warning.description);
+      else toast.success('Settings saved');
     } catch (err: any) {
       toast.error('Settings not saved', err.message);
     } finally {
@@ -193,38 +375,14 @@ export default function SettingsPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div>
-                    <p className="mb-1.5 text-sm font-medium text-fg">Shop logo</p>
-                    <div className="flex items-center gap-4">
-                      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-card border border-border bg-white">
-                        {invoiceLogo ? (
-                          <img src={invoiceLogo} alt="Shop logo" className="max-h-full max-w-full object-contain" />
-                        ) : (
-                          <ImageIcon className="size-7 text-fg-subtle" aria-hidden="true" />
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="button" variant="secondary" size="sm" onClick={() => logoInputRef.current?.click()}>
-                            <Upload /> {invoiceLogo ? 'Change logo' : 'Upload logo'}
-                          </Button>
-                          {invoiceLogo && (
-                            <Button type="button" variant="ghost" size="sm" onClick={() => setInvoiceLogo('')}>
-                              <Trash2 /> Remove
-                            </Button>
-                          )}
-                        </div>
-                        <p className="text-xs text-fg-subtle">Printed at the top of the A4 invoice. PNG or JPG, square works best.</p>
-                      </div>
-                      <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        onChange={handleLogoChosen}
-                      />
-                    </div>
-                  </div>
+                  <ImageUpload
+                    label="Shop logo"
+                    noun="logo"
+                    hint="Printed at the top of the A4 invoice. PNG or JPG, square works best."
+                    value={invoiceLogo}
+                    onChange={setInvoiceLogo}
+                    onBusyChange={onUploadBusy}
+                  />
                   <Input
                     label="Shop name"
                     hint="Printed at the top of every bill."
@@ -289,6 +447,51 @@ export default function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
+                  <Stamp className="size-5 text-fg-subtle" aria-hidden="true" />
+                  Stamp &amp; signature on bills
+                </CardTitle>
+              </CardHeader>
+              {isLoading ? (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-24" />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-sm text-fg-muted">
+                    Printed above "Authorized Signatory" at the bottom of every A4 invoice and its PDF.
+                  </p>
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <ImageUpload
+                      label="Shop stamp / seal"
+                      noun="stamp"
+                      hint="Stamp it on white paper, photograph it and crop to the paper. The paper is removed."
+                      value={invoiceStamp}
+                      onChange={setInvoiceStamp}
+                      onBusyChange={onUploadBusy}
+                      readOnlyReason={isOwner ? undefined : 'Only the shop owner can change the stamp.'}
+                      resizeOptions={INK_IMAGE}
+                      previewClassName="size-24"
+                    />
+                    <ImageUpload
+                      label="Signature"
+                      noun="signature"
+                      hint="Sign on white paper, photograph it and crop to the paper. The paper is removed."
+                      value={invoiceSignature}
+                      onChange={setInvoiceSignature}
+                      onBusyChange={onUploadBusy}
+                      readOnlyReason={isOwner ? undefined : 'Only the shop owner can change the signature.'}
+                      resizeOptions={INK_IMAGE}
+                      previewClassName="h-24 w-36"
+                    />
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
                   <Printer className="size-5 text-fg-subtle" aria-hidden="true" />
                   Printing
                 </CardTitle>
@@ -340,7 +543,7 @@ export default function SettingsPage() {
             </Card>
 
             <div className="flex justify-end">
-              <Button type="submit" size="lg" isLoading={isSaving} disabled={isLoading}>
+              <Button type="submit" size="lg" isLoading={isSaving} disabled={isLoading || busyUploads > 0}>
                 <Save /> Save settings
               </Button>
             </div>

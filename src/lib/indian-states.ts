@@ -50,11 +50,25 @@ export const gstinError = (gstin: string, stateCode?: string): string | undefine
   return undefined;
 };
 
-/** Default state for new parties: the shop's own state. */
-export const shopStateCode = (): string => {
+/**
+ * The shop's state code as cached on this device, or '' when unknown. Reads the small
+ * 'billpro_shop_state' key first: the full cached shop can hold large images.
+ */
+export const cachedShopStateCode = (): string => {
   try {
-    return JSON.parse(localStorage.getItem('billpro_shop') || '{}').stateCode || '27';
+    // "<shopId>:<stateCode>", trusted only for the shop this device is signed in to.
+    const shopId = localStorage.getItem('billpro_shop_id');
+    if (!shopId) return '';
+    const small = localStorage.getItem('billpro_shop_state') || '';
+    const sep = small.lastIndexOf(':');
+    if (sep > 0 && small.slice(0, sep) === shopId) return small.slice(sep + 1);
+    // Same rule for the full copy: another shop's state would split GST wrongly.
+    const shop = JSON.parse(localStorage.getItem('billpro_shop') || '{}');
+    return shop?.id === shopId ? (shop.stateCode as string) || '' : '';
   } catch {
-    return '27';
+    return '';
   }
 };
+
+/** Default state for new parties: the shop's own state. */
+export const shopStateCode = (): string => cachedShopStateCode() || '27';

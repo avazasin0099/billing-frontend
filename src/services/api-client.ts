@@ -1,3 +1,6 @@
+import { storeRefreshedTokens } from '@/lib/session';
+import { toast } from '@/components/ui/toast';
+
 const getBaseUrl = (): string => {
   let envUrl = import.meta.env.VITE_API_URL?.trim();
 
@@ -103,9 +106,13 @@ class ApiClient {
         });
         const refreshData = await refreshRes.json().catch(() => ({}));
         if (refreshRes.ok && refreshData.success && refreshData.data?.accessToken) {
-          localStorage.setItem('billpro_token', refreshData.data.accessToken);
-          localStorage.setItem('billpro_refresh_token', refreshData.data.refreshToken);
-          return true;
+          // Stored safely even when storage is full (frees the cached shop images if needed).
+          const { stored, warning } = storeRefreshedTokens(refreshData.data.accessToken, refreshData.data.refreshToken);
+          if (warning) toast.warning(warning.title, warning.description);
+          // Not stored: the old refresh token is already used up, so this session cannot go on.
+          // Sign out cleanly so the app sends the user to the login page.
+          if (!stored) clearSession();
+          return stored;
         }
         // The server rejected the refresh token: the session is over.
         clearSession();

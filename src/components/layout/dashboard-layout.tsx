@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
+import { refreshCachedShop } from '@/lib/shop-sync';
 
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     setIsClient(true);
     if (!localStorage.getItem('billpro_token')) navigate('/login');
+    else void refreshCachedShop(); // pick up shop changes made on other devices
   }, [navigate]);
 
   // Close the mobile drawer on navigation.

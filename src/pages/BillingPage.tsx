@@ -39,12 +39,13 @@ import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/category-icon';
 import { BillDocument, PrintPortal, usePrintColor } from '@/components/billing/bill-document';
 import { BillPdfButtons } from '@/components/billing/bill-pdf-buttons';
-import { useSession } from '@/lib/session';
+import { useSession, useShopCacheVersion } from '@/lib/session';
 import { Item, CartItem, Customer, PaymentMethod } from '@/types';
 import { LocalDbService, newUuid, localIsoDate } from '@/offline/pending-operations';
 import { SyncManager } from '@/offline/sync-manager';
 import { posAudio } from '@/lib/sound';
 import { NumberInput } from '@/components/ui/number-input';
+import { cachedShopStateCode, shopStateCode as defaultPartyStateCode } from '@/lib/indian-states';
 
 // The open bill is kept in localStorage per shop so leaving the Billing page (or a refresh)
 // does not wipe the cart, held bills or the selected customer.
@@ -104,13 +105,8 @@ export default function BillingPosPage() {
   const [newCustPhone, setNewCustPhone] = useState('');
   const [newCustAddress, setNewCustAddress] = useState('');
   // New customers use the shop's own state (walk-in customers are local).
-  const [newCustStateCode] = useState<string>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('billpro_shop') || '{}').stateCode || '27';
-    } catch {
-      return '27';
-    }
-  });
+  const shopVersion = useShopCacheVersion();
+  const newCustStateCode = React.useMemo(defaultPartyStateCode, [shopVersion]);
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
 
   // Payment modal state
@@ -124,9 +120,10 @@ export default function BillingPosPage() {
   const [lastInvoice, setLastInvoice] = useState<any>(null);
   const { shop } = useSession();
   // Default print format comes from Settings (thermalPrinterWidth), not a hard-coded A4.
-  const [printerWidth, setPrinterWidth] = useState<'3inch' | '2inch' | 'a4'>(
-    (shop?.settings?.thermalPrinterWidth as '3inch' | '2inch' | 'a4') || '3inch'
-  );
+  // Follows the setting live (it may be refreshed from the server after this page opened) until
+  // the user picks a format here.
+  const [chosenWidth, setPrinterWidth] = useState<'3inch' | '2inch' | 'a4' | null>(null);
+  const printerWidth = chosenWidth ?? ((shop?.settings?.thermalPrinterWidth as '3inch' | '2inch' | 'a4') || '3inch');
   const [printColor, setPrintColor] = usePrintColor();
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -217,13 +214,7 @@ export default function BillingPosPage() {
   });
 
   // Supplier (shop) state code, persisted at login — needed to decide intra- vs inter-state GST.
-  const shopStateCode = React.useMemo(() => {
-    try {
-      return (JSON.parse(localStorage.getItem('billpro_shop') || '{}').stateCode as string) || '';
-    } catch {
-      return '';
-    }
-  }, []);
+  const shopStateCode = React.useMemo(cachedShopStateCode, [shopVersion]);
 
   // Inter-state when the selected customer's state differs from the shop's. Walk-in (no customer)
   // defaults to intra-state, matching the backend's GstService.isInterstate.
