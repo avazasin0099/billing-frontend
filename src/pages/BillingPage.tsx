@@ -10,7 +10,6 @@ import {
   CreditCard,
   Printer,
   CheckCircle2,
-  User,
   ShoppingBag,
   UserPlus,
   Volume2,
@@ -27,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, Badge, Input, Select, Textarea } from '@/components/ui/card';
+import { Card, Badge, Input, Textarea } from '@/components/ui/card';
 import { controlClass } from '@/components/ui/field';
 import { Button, IconButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -39,6 +38,7 @@ import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { categoryIcon } from '@/lib/category-icon';
 import { BillDocument, PrintPortal, usePrintColor } from '@/components/billing/bill-document';
 import { BillPdfButtons } from '@/components/billing/bill-pdf-buttons';
+import { CustomerPicker } from '@/components/billing/customer-picker';
 import { useSession, useShopCacheVersion } from '@/lib/session';
 import { Item, CartItem, Customer, PaymentMethod } from '@/types';
 import { LocalDbService, newUuid, localIsoDate } from '@/offline/pending-operations';
@@ -101,6 +101,7 @@ export default function BillingPosPage() {
 
   // Quick Customer Modal
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
+  const customerPickerOpenRef = useRef<(() => void) | null>(null);
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
   const [newCustAddress, setNewCustAddress] = useState('');
@@ -163,7 +164,7 @@ export default function BillingPosPage() {
           const cached = await LocalDbService.getCachedItems();
           return { items: cached };
         }),
-        api.get('/parties/customers').catch(async () => {
+        api.get('/parties/customers', { limit: 100 }).catch(async () => {
           const cached = await LocalDbService.getCachedCustomers();
           return { customers: cached };
         }),
@@ -499,7 +500,7 @@ export default function BillingPosPage() {
   );
   const remainingBalance = Math.max(0, roundedTotal - totalAllocated);
 
-  // Global keyboard shortcuts (F2 search, F8 barcode, F4 hold, F9 pay). Esc is handled by <Modal>.
+  // Global keyboard shortcuts (F2 search, F3 customer, F8 barcode, F4 hold, F9 pay). Esc is handled by <Modal>.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F2') {
@@ -508,6 +509,9 @@ export default function BillingPosPage() {
       } else if (e.key === 'F8') {
         e.preventDefault();
         barcodeInputRef.current?.focus();
+      } else if (e.key === 'F3') {
+        e.preventDefault();
+        customerPickerOpenRef.current?.();
       } else if (e.key === 'F4') {
         e.preventDefault();
         if (cart.length > 0) handleHoldCart();
@@ -522,6 +526,31 @@ export default function BillingPosPage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [cart, isPaymentModalOpen, isReceiptModalOpen, isQuickCustomerOpen]);
+
+  // Customer picked from the search: keep it in the local list too, because GST type
+  // (intra/inter-state) and the bill's "Bill to" are worked out from that list.
+  const handlePickCustomer = (c: Customer | null) => {
+    if (!c) {
+      setSelectedCustomerId('');
+      return;
+    }
+    setCustomers((prev) => (prev.some((x) => x.id === c.id) ? prev : [c, ...prev]));
+    setSelectedCustomerId(c.id);
+    LocalDbService.cacheCustomers([c]);
+  };
+
+  // Open the quick-add form, prefilled with what the cashier typed in the search.
+  const openNewCustomer = (prefill: string) => {
+    const t = prefill.trim();
+    if (/^[\d\s+-]+$/.test(t) && t) {
+      setNewCustName('');
+      setNewCustPhone(t.replace(/\D/g, '').slice(-10));
+    } else {
+      setNewCustName(t);
+      setNewCustPhone('');
+    }
+    setIsQuickCustomerOpen(true);
+  };
 
   // Quick Customer Creation
   const handleSaveCustomer = async (e: React.FormEvent) => {
@@ -878,25 +907,16 @@ export default function BillingPosPage() {
             )}
 
             <div className="flex items-end gap-2">
-              <Select
-                aria-label="Customer"
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                icon={<User />}
-                containerClassName="flex-1"
-              >
-                <option value="">Walk-in customer</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                    {c.phone ? ` · ${c.phone}` : ''}
-                    {Number(c.currentBalance) > 0 ? ` · Due ${formatCurrency(c.currentBalance)}` : ''}
-                  </option>
-                ))}
-              </Select>
-              <Button variant="secondary" onClick={() => setIsQuickCustomerOpen(true)}>
-                <UserPlus /> New
-              </Button>
+              <CustomerPicker
+                customers={customers}
+                selectedId={selectedCustomerId}
+                onSelect={handlePickCustomer}
+                onCreateNew={openNewCustomer}
+                openRef={customerPickerOpenRef}
+              />
+              <IconButton label="Add new customer" variant="secondary" onClick={() => openNewCustomer('')}>
+                <UserPlus />
+              </IconButton>
             </div>
           </div>
 
