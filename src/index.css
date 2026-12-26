@@ -10,7 +10,8 @@
 /*
  * Brand palette: Black #000000 · Violet #7E38ED · White #FFFFFF · Lime #C6FF34
  *
- *   Neutrals  — pure (un-tinted) greys between black and white. Flat surfaces, 1px borders.
+ *   Neutrals  — cool slate greys (SaaS standard). Text is slate-900, not pure black, which
+ *               is easier on the eyes in long sessions. Layered surfaces, 1px borders, soft shadows.
  *   Primary   — Violet. The ONLY colour for actions, links, selection and focus.
  *               White text on violet = 5.7:1; violet text on white = 5.7:1.
  *   Highlight — Lime. Used for emphasis (brand mark, counters, active markers) and ALWAYS
@@ -24,14 +25,14 @@
 @layer base {
   :root {
     color-scheme: light;
-    --canvas: 250 250 250;        /* page background            #FAFAFA */
+    --canvas: 247 248 250;        /* page background            #F7F8FA (cool off-white) */
     --surface: 255 255 255;       /* cards / panels             White   */
-    --surface-2: 244 244 245;     /* insets, table head, tiles  #F4F4F5 */
-    --border: 228 228 231;        /* hairline borders           #E4E4E7 */
-    --border-strong: 212 212 216; /* inputs                     #D4D4D8 */
-    --fg: 0 0 0;                  /* primary text               Black   */
-    --fg-muted: 63 63 70;         /* secondary text             #3F3F46 */
-    --fg-subtle: 87 87 96;        /* tertiary / hints (≥ 4.5:1 on surface-2) */
+    --surface-2: 241 244 248;     /* insets, table head, tiles  #F1F4F8 */
+    --border: 226 232 240;        /* hairline borders           #E2E8F0 (slate-200) */
+    --border-strong: 203 213 225; /* inputs                     #CBD5E1 (slate-300) */
+    --fg: 15 23 42;               /* primary text               #0F172A (slate-900, 17:1) */
+    --fg-muted: 71 85 105;        /* secondary text             #475569 (slate-600, 7.2:1) */
+    --fg-subtle: 90 103 122;      /* tertiary / hints           #5A677A (≥ 5:1 on surface-2) */
 
     --primary: 126 56 237;        /* fills: buttons, active     Violet #7E38ED */
     --primary-hover: 106 36 217;  /*                            #6A24D9 */
@@ -56,14 +57,14 @@
 
   :root.dark {
     color-scheme: dark;
-    --canvas: 0 0 0;              /* Black   */
-    --surface: 17 17 19;          /* #111113 */
-    --surface-2: 32 32 36;        /* #202024 */
-    --border: 39 39 42;           /* #27272A */
-    --border-strong: 63 63 70;    /* #3F3F46 */
-    --fg: 255 255 255;            /* White   */
-    --fg-muted: 179 179 186;      /* #B3B3BA */
-    --fg-subtle: 161 161 170;     /* #A1A1AA */
+    --canvas: 9 10 14;            /* #090A0E near-black, cool */
+    --surface: 18 20 26;          /* #12141A */
+    --surface-2: 30 33 42;        /* #1E212A */
+    --border: 39 43 54;           /* #272B36 */
+    --border-strong: 61 67 82;    /* #3D4352 */
+    --fg: 241 245 249;            /* #F1F5F9 */
+    --fg-muted: 182 190 204;      /* #B6BECC */
+    --fg-subtle: 156 165 182;     /* #9CA5B6 (≥ 6:1 on surface) */
 
     --primary: 126 56 237;        /* Violet fills — white text 5.7:1 */
     --primary-hover: 106 36 217;  /* #6A24D9 — a lighter violet would drop white text below 4.5:1 */
@@ -91,7 +92,8 @@
     color: rgb(var(--fg));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings: "rlig" 1, "calt" 1, "cv11" 1, "ss01" 1;
+    text-rendering: optimizeLegibility;
     -webkit-tap-highlight-color: transparent;
   }
 }

@@ -670,6 +670,7 @@ export default function BillingPosPage() {
       <div className={cn('grid grid-cols-1 gap-4 lg:h-full lg:min-h-0 lg:grid-cols-12 lg:pb-0', cart.length > 0 && 'pb-20')}>
         {/* ─── Left: search, scan, categories, product grid ─── */}
         <section aria-label="Products" className="flex flex-col gap-3 lg:col-span-7 lg:h-full lg:min-h-0">
+          <h1 className="sr-only">Billing</h1>
           <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-12">
             <div className="col-span-2 sm:col-span-6">
               <Input
@@ -717,7 +718,7 @@ export default function BillingPosPage() {
                   onClick={() => setSelectedCategory(cat)}
                   aria-pressed={active}
                   className={cn(
-                    'h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors',
+                    'h-8 touch:h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors',
                     active
                       ? 'border-primary bg-primary text-primary-fg'
                       : 'border-border-strong bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg'
@@ -777,7 +778,7 @@ export default function BillingPosPage() {
                         aria-label={`Add ${item.name}, ${formatCurrency(price)}`}
                         className={cn('group text-left', isOutOfStock && 'cursor-not-allowed')}
                       >
-                        <div className="relative flex h-20 items-center justify-center bg-surface-2">
+                        <div className={cn('relative flex items-center justify-center bg-surface-2', item.imageUrl ? 'h-20' : 'h-12 sm:h-20')}>
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
@@ -788,7 +789,7 @@ export default function BillingPosPage() {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <CategoryIcon className="size-8 text-fg-subtle" strokeWidth={1.5} aria-hidden="true" />
+                            <CategoryIcon className="size-6 text-fg-subtle sm:size-8" strokeWidth={1.5} aria-hidden="true" />
                           )}
                           {qty > 0 && (
                             <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-highlight px-1.5 text-xs font-semibold text-highlight-fg ring-1 ring-black/10 tabular-nums">
@@ -845,7 +846,7 @@ export default function BillingPosPage() {
           ref={billSectionRef}
           id="current-bill"
           aria-label="Current bill"
-          className="flex scroll-mt-3 flex-col rounded-card border border-border bg-surface shadow-sm lg:sticky lg:top-0 lg:col-span-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-hidden"
+          className="flex scroll-mt-3 flex-col rounded-card border border-border bg-surface shadow-sm lg:sticky lg:top-0 lg:col-span-5 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-hidden"
         >
           <div className="space-y-3 border-b border-border p-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

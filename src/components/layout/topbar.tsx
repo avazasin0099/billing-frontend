@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { WifiOff, RefreshCw, LogOut, Store, Sun, Moon, Menu, ChevronDown, CloudUpload, UserRound } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { WifiOff, RefreshCw, LogOut, Store, Sun, Moon, Menu, ChevronDown, CloudUpload, UserRound, Plus } from 'lucide-react';
 import { SyncManager } from '@/offline/sync-manager';
 import { api } from '@/services/api-client';
 import { applyTheme, getStoredTheme, resolvesToDark, type Theme } from '@/lib/theme';
@@ -15,6 +15,7 @@ const ROLE_LABEL: Record<string, string> = { OWNER: 'Owner', MANAGER: 'Manager',
 
 export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, shop } = useSession();
   const isOnline = useOnlineStatus();
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
@@ -107,14 +108,17 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
     .toUpperCase();
 
   return (
-    <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:gap-3 sm:px-6">
+    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/85 px-3 backdrop-blur supports-[backdrop-filter]:bg-surface/75 sm:gap-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <IconButton label="Open menu" className="lg:hidden" onClick={onOpenMenu}>
           <Menu />
         </IconButton>
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          <Store className="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
-          <span className="truncate font-medium text-fg">{shop?.name || 'Shop'}</span>
+        <div className="flex min-w-0 items-center gap-2.5 text-sm">
+          <span className="hidden size-8 shrink-0 items-center justify-center rounded-control border border-border bg-surface-2 text-fg-subtle sm:flex">
+            <Store className="size-4" aria-hidden="true" />
+          </span>
+          <Store className="size-4 shrink-0 text-fg-subtle sm:hidden" aria-hidden="true" />
+          <span className="truncate font-semibold text-fg">{shop?.name || 'Shop'}</span>
           {shop?.gstin && (
             <span className="hidden truncate text-fg-subtle md:inline">
               · GSTIN <span className="font-mono">{shop.gstin}</span>
@@ -127,7 +131,7 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
         {!isOnline && (
           <span
             title="Offline"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-2.5 text-xs font-medium text-warning sm:px-3"
+            className="inline-flex h-8 touch:h-11 items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-2.5 text-xs font-medium text-warning sm:px-3"
           >
             <WifiOff className="size-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Offline</span>
@@ -140,7 +144,7 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
             onClick={handleManualSync}
             disabled={isSyncing || !isOnline}
             title={isOnline ? 'Send offline bills to the server now' : 'Will sync when back online'}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-accent/30 bg-primary-soft px-2.5 text-xs sm:px-3 font-medium text-accent transition-colors hover:bg-primary-soft/70 disabled:opacity-60"
+            className="inline-flex h-8 touch:h-11 items-center gap-1.5 rounded-full border border-accent/30 bg-primary-soft px-2.5 text-xs sm:px-3 font-medium text-accent transition-colors hover:bg-primary-soft/70 disabled:opacity-60"
           >
             {isSyncing ? (
               <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
@@ -151,6 +155,18 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
             <span className="hidden sm:inline">pending sync</span>
           </button>
         )}
+
+        {pathname !== '/billing' && (
+          <Link
+            to="/billing"
+            className="hidden h-9 touch:h-11 items-center gap-1.5 rounded-control bg-primary px-3.5 text-sm font-semibold text-primary-fg shadow-sm transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface md:inline-flex"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            New bill
+          </Link>
+        )}
+
+        <span className="mx-1 hidden h-6 w-px bg-border md:block" aria-hidden="true" />
 
         <IconButton label={isDark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
           {isDark ? <Sun /> : <Moon />}
@@ -163,9 +179,9 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
             onClick={() => setMenuOpen((o) => !o)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex h-10 items-center gap-2 rounded-control px-1.5 transition-colors hover:bg-surface-2"
+            className="flex h-10 touch:h-11 items-center gap-2 rounded-control px-1.5 transition-colors hover:bg-surface-2"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-highlight text-xs font-semibold text-highlight-fg">
+            <span className="flex size-8 items-center justify-center rounded-full bg-highlight text-xs font-bold text-highlight-fg ring-2 ring-surface">
               {initials}
             </span>
             <span className="hidden text-left leading-tight sm:block">
@@ -178,7 +194,7 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
           {menuOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-card border border-border bg-surface py-1 shadow-lg"
+              className="absolute right-0 top-full z-30 mt-2 w-60 overflow-hidden rounded-card border border-border bg-surface p-1 shadow-lg"
             >
               <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
                 <UserRound className="size-4 text-fg-subtle" aria-hidden="true" />
@@ -191,7 +207,7 @@ export const Topbar: React.FC<{ onOpenMenu?: () => void }> = ({ onOpenMenu }) =>
                 role="menuitem"
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-fg hover:bg-surface-2"
+                className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-fg transition-colors hover:bg-surface-2"
               >
                 <LogOut className="size-4 text-fg-subtle" aria-hidden="true" />
                 Log out / switch cashier

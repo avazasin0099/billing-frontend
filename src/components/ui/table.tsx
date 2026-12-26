@@ -7,7 +7,7 @@ export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement> & { con
   containerClassName,
   ...props
 }) => (
-  <div className={cn('h-full w-full overflow-auto overscroll-x-contain rounded-card border border-border bg-surface', containerClassName)}>
+  <div className={cn('h-full w-full overflow-auto overscroll-x-contain rounded-card border border-border bg-surface shadow-sm', containerClassName)}>
     <table className={cn('w-full text-left text-sm text-fg tabular-nums', className)} {...props}>
       {children}
     </table>
@@ -16,7 +16,7 @@ export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement> & { con
 
 export const Thead: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({ children, className, ...props }) => (
   <thead
-    className={cn('sticky top-0 z-10 border-b border-border bg-surface-2 text-xs font-medium text-fg-muted', className)}
+    className={cn('sticky top-0 z-10 border-b border-border bg-surface-2 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle', className)}
     {...props}
   >
     {children}
@@ -30,7 +30,7 @@ export const Tbody: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({
 );
 
 export const Tr: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({ children, className, ...props }) => (
-  <tr className={cn('transition-colors hover:bg-surface-2/60', className)} {...props}>
+  <tr className={cn('transition-colors duration-150 hover:bg-surface-2/70', className)} {...props}>
     {children}
   </tr>
 );
@@ -43,7 +43,7 @@ export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement> & CellExt
   numeric,
   ...props
 }) => (
-  <th scope="col" className={cn('whitespace-nowrap px-3 py-2.5 font-medium sm:px-4', numeric && 'text-right', className)} {...props}>
+  <th scope="col" className={cn('whitespace-nowrap px-3 py-3 font-semibold sm:px-4', numeric && 'text-right', className)} {...props}>
     {children}
   </th>
 );
@@ -54,7 +54,7 @@ export const Td: React.FC<React.TdHTMLAttributes<HTMLTableCellElement> & CellExt
   numeric,
   ...props
 }) => (
-  <td className={cn('px-3 py-3 text-fg-muted sm:px-4', numeric && 'whitespace-nowrap text-right tabular-nums', className)} {...props}>
+  <td className={cn('px-3 py-3.5 text-fg-muted sm:px-4', numeric && 'whitespace-nowrap text-right tabular-nums', className)} {...props}>
     {children}
   </td>
 );
@@ -86,7 +86,7 @@ export const MobileCard: React.FC<{
   className?: string;
   children?: React.ReactNode;
 }> = ({ title, subtitle, aside, leading, fields, actions, className, children }) => (
-  <li className={cn('rounded-card border border-border bg-surface p-3.5 text-sm tabular-nums', className)}>
+  <li className={cn('rounded-card border border-border bg-surface p-4 text-sm tabular-nums shadow-sm', className)}>
     <div className="flex items-start gap-3">
       {leading}
       <div className="min-w-0 flex-1">

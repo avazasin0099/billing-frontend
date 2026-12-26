@@ -35,11 +35,11 @@ export const StatCard: React.FC<{
   isLoading?: boolean;
   className?: string;
 }> = ({ label, value, icon: Icon, tone = 'neutral', footerLeft, footerRight, isLoading, className }) => (
-  <div className={cn('rounded-card border border-border bg-surface p-4 shadow-sm', className)}>
-    <div className="mb-2 flex items-center justify-between gap-3">
+  <div className={cn('rounded-card border border-border bg-surface p-4 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-5', className)}>
+    <div className="mb-3 flex items-center justify-between gap-3">
       <span className="text-sm font-medium text-fg-muted">{label}</span>
       {Icon && (
-        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-control', toneChip[tone])}>
+        <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-control ring-1 ring-inset ring-fg/5', toneChip[tone])}>
           <Icon className="size-4" aria-hidden="true" />
         </span>
       )}
@@ -47,7 +47,7 @@ export const StatCard: React.FC<{
     {isLoading ? (
       <Skeleton className="h-8 w-32" />
     ) : (
-      <div className="text-2xl font-semibold tracking-tight text-fg tabular-nums">{value}</div>
+      <div className="text-2xl font-bold tracking-tight text-fg tabular-nums sm:text-[1.75rem]">{value}</div>
     )}
     {(footerLeft || footerRight) && (
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-fg-subtle">

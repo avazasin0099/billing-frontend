@@ -81,7 +81,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-describedby={describedBy(inputId, error, hint)}
             className={cn(
               controlClass,
-              'h-10 px-3',
+              'h-10 touch:h-11 px-3',
               icon && 'pl-9',
               suffix && 'pr-12',
               error ? 'border-danger' : 'border-border-strong',
@@ -126,7 +126,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-describedby={describedBy(selectId, error, hint)}
             className={cn(
               controlClass,
-              'h-10 appearance-none pl-3 pr-9',
+              'h-10 touch:h-11 appearance-none pl-3 pr-9',
               icon && 'pl-9',
               error ? 'border-danger' : 'border-border-strong',
               className

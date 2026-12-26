@@ -17,7 +17,6 @@ import {
   UserCog,
   Settings,
   ChevronDown,
-  Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -95,12 +94,14 @@ const NavLink: React.FC<{ item: NavItem; active: boolean; onNavigate?: () => voi
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex h-10 items-center gap-3 rounded-control px-3 text-sm transition-colors lg:h-9',
-        active ? 'bg-primary-soft font-medium text-accent' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
+        'group relative flex h-10 items-center gap-3 rounded-control px-3 text-sm transition-colors duration-150 lg:h-9',
+        active ? 'bg-primary-soft font-semibold text-accent' : 'font-medium text-fg-muted hover:bg-surface-2 hover:text-fg'
       )}
     >
-      {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-primary dark:bg-highlight" aria-hidden="true" />}
-      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+      <Icon
+        className={cn('size-[18px] shrink-0 transition-colors', active ? 'text-accent' : 'text-fg-subtle group-hover:text-fg')}
+        aria-hidden="true"
+      />
       <span className="truncate">{item.name}</span>
     </Link>
   );
@@ -110,7 +111,7 @@ const NavLink: React.FC<{ item: NavItem; active: boolean; onNavigate?: () => voi
 export const BrandMark: React.FC<{ size?: 'sm' | 'md' }> = ({ size = 'md' }) => (
   <span
     className={cn(
-      'flex shrink-0 items-center justify-center rounded-card bg-primary text-highlight',
+      'flex shrink-0 items-center justify-center rounded-control bg-primary text-highlight shadow-sm ring-1 ring-inset ring-white/15',
       size === 'md' ? 'size-9' : 'size-8'
     )}
     aria-hidden="true"
@@ -172,11 +173,11 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex h-14 items-center justify-between gap-3 border-b border-border px-4">
+        <div className="flex h-16 items-center justify-between gap-3 border-b border-border px-4">
           <Link to="/dashboard" className="flex items-center gap-2.5 rounded-control" onClick={onClose}>
             <BrandMark />
             <span className="leading-tight">
-              <span className="block text-sm font-semibold text-fg">Bill Pro</span>
+              <span className="block text-[15px] font-bold tracking-tight text-fg">Bill Pro</span>
               <span className="block text-xs text-fg-subtle">Billing, stock &amp; GST</span>
             </span>
           </Link>
@@ -196,12 +197,12 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
             const isOpen = !!openGroups[group.id];
             const hasActive = groupIsActive(group);
             return (
-              <div key={group.id} className="mt-4">
+              <div key={group.id} className="mt-5">
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
                   aria-expanded={isOpen}
-                  className="flex w-full items-center gap-2 rounded-control px-3 py-1 text-xs font-semibold uppercase tracking-wide text-fg-subtle hover:text-fg"
+                  className="flex w-full items-center gap-2 rounded-control px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle transition-colors hover:text-fg touch:min-h-11"
                 >
                   <span>{group.label}</span>
                   {!isOpen && hasActive && <span className="size-1.5 rounded-full bg-primary" aria-label="contains current page" />}
@@ -223,18 +224,24 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
         </nav>
 
         {/* Real connection state (previously a hard-coded "Ready" indicator) */}
-        <div className="flex items-center gap-2 border-t border-border px-4 py-3 text-xs">
-          {online ? (
-            <>
-              <Wifi className="size-4 text-success" aria-hidden="true" />
-              <span className="text-fg-muted">Connected</span>
-            </>
-          ) : (
-            <>
-              <WifiOff className="size-4 text-warning" aria-hidden="true" />
-              <span className="text-fg-muted">Offline — bills are saved on this device</span>
-            </>
-          )}
+        <div className="border-t border-border p-3">
+          <div className="flex items-center gap-2.5 rounded-control border border-border bg-surface-2/60 px-3 py-2 text-xs">
+            {online ? (
+              <>
+                <span className="relative flex size-2 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40 motion-reduce:hidden" />
+                  <span className="relative inline-flex size-2 rounded-full bg-success" />
+                </span>
+                <span className="font-medium text-fg-muted">Connected</span>
+                <span className="ml-auto text-fg-subtle">Live sync</span>
+              </>
+            ) : (
+              <>
+                <WifiOff className="size-4 shrink-0 text-warning" aria-hidden="true" />
+                <span className="text-fg-muted">Offline — bills are saved on this device</span>
+              </>
+            )}
+          </div>
         </div>
       </aside>
     </>

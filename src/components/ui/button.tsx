@@ -30,8 +30,9 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-sm [&_svg]:size-4',
-  md: 'h-10 px-4 text-sm [&_svg]:size-4',
+  // touch:h-11 — 44px touch targets on phones/tablets; desktops keep the compact heights.
+  sm: 'h-8 touch:h-11 px-3 text-sm [&_svg]:size-4',
+  md: 'h-10 touch:h-11 px-4 text-sm [&_svg]:size-4',
   lg: 'h-12 px-5 text-base [&_svg]:size-5',
 };
 
@@ -65,8 +66,8 @@ const iconVariants = {
 };
 
 const iconSizes = {
-  sm: 'size-8 [&_svg]:size-4',
-  md: 'size-10 [&_svg]:size-[18px]',
+  sm: 'size-8 touch:size-11 [&_svg]:size-4',
+  md: 'size-10 touch:size-11 [&_svg]:size-[18px]',
   lg: 'size-11 [&_svg]:size-5', // 44px touch target
 };
 

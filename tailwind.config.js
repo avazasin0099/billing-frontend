@@ -46,11 +46,23 @@ export default {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       borderRadius: {
-        // Standard radii: controls 6px, cards/modals 8px.
-        control: '6px',
-        card: '8px',
+        // Standard SaaS radii: controls 8px, cards/modals 12px.
+        control: '8px',
+        card: '12px',
+      },
+      boxShadow: {
+        // Soft, layered elevation (slate-tinted) instead of Tailwind's grey defaults.
+        xs: '0 1px 2px 0 rgb(15 23 42 / 0.04)',
+        sm: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06)',
+        md: '0 4px 8px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04)',
+        lg: '0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06)',
+        xl: '0 24px 48px -12px rgb(15 23 42 / 0.22)',
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `touch:` = a finger is the main pointer (phones, tablets). Controls grow to the 44px
+    // minimum touch target there, while mouse-driven desktops keep the compact sizes.
+    ({ addVariant }) => addVariant('touch', '@media (pointer: coarse)'),
+  ],
 };

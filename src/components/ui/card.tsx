@@ -47,7 +47,7 @@ export const Badge: React.FC<{
 }> = ({ children, variant = 'neutral', icon, className }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium [&_svg]:size-3.5',
+      'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold [&_svg]:size-3.5',
       badgeStyles[variant],
       className
     )}

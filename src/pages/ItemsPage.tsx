@@ -11,7 +11,7 @@ import { PageHeader, EmptyState, ErrorState, TableSkeleton } from '@/components/
 import { StatusBadge } from '@/components/ui/status-badge';
 import { toast } from '@/components/ui/toast';
 import { api, asList } from '@/services/api-client';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { categoryIcon } from '@/lib/category-icon';
 import { useSession } from '@/lib/session';
 import { Item } from '@/types';
@@ -309,7 +309,7 @@ export default function ItemsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className={item.isActive ? 'text-danger hover:bg-danger-soft hover:text-danger' : undefined}
+                            className={cn('mr-auto', item.isActive && 'text-danger hover:bg-danger-soft hover:text-danger')}
                             onClick={() => setToggleTarget(item)}
                           >
                             <Power /> {item.isActive ? 'Deactivate' : 'Activate'}

@@ -4,6 +4,7 @@ import { Building, Mail, Phone, Lock, FileText, ArrowRight, Eye, EyeOff, Search,
 import { Button, IconButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/card';
 import { BrandMark } from '@/components/layout/sidebar';
+import { AuthShell } from '@/components/layout/auth-shell';
 import { api } from '@/services/api-client';
 import { storeLoginSession } from '@/lib/session';
 import { refreshCachedShopAfterSignIn } from '@/lib/shop-sync';
@@ -169,17 +170,19 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen justify-center bg-canvas px-4 py-6 sm:py-10">
+    <AuthShell>
       <main className="w-full max-w-xl">
         <div className="mb-6 flex items-center gap-3">
-          <BrandMark />
+          <span className="lg:hidden">
+            <BrandMark />
+          </span>
           <div>
             <h1 className="text-xl font-semibold text-fg">Register your shop</h1>
             <p className="text-sm text-fg-muted">Set up billing, stock and GST in about a minute.</p>
           </div>
         </div>
 
-        <div className="rounded-card border border-border bg-surface p-6 shadow-sm sm:p-8">
+        <div className="rounded-card border border-border bg-surface p-6 shadow-md sm:p-8">
           {errorMessage && (
             <div
               role="alert"
@@ -430,6 +433,6 @@ export default function SignupPage() {
           </Link>
         </p>
       </main>
-    </div>
+    </AuthShell>
   );
 }

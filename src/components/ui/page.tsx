@@ -12,7 +12,7 @@ export const PageHeader: React.FC<{
 }> = ({ title, description, actions, className }) => (
   <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between', className)}>
     <div className="min-w-0">
-      <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>
+      <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">{title}</h1>
       {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
     </div>
     {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">{actions}</div>}
@@ -66,7 +66,7 @@ export function Tabs<T extends string>({
             onClick={() => onChange(it.value)}
             onKeyDown={(e) => onKeyDown(e, idx)}
             className={cn(
-              'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors',
+              'inline-flex h-8 touch:h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors',
               fullWidth && 'flex-1',
               active ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             )}
@@ -99,7 +99,7 @@ export const EmptyState: React.FC<{
   className?: string;
 }> = ({ icon: Icon, title, description, action, className }) => (
   <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
-    <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-surface-2 text-fg-subtle">
+    <div className="mb-4 flex size-12 items-center justify-center rounded-card border border-border bg-surface text-fg-subtle shadow-sm">
       <Icon className="size-6" aria-hidden="true" />
     </div>
     <p className="text-sm font-semibold text-fg">{title}</p>
@@ -135,7 +135,7 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
 
 /** Table-shaped loading placeholder. */
 export const TableSkeleton: React.FC<{ rows?: number; cols?: number }> = ({ rows = 6, cols = 5 }) => (
-  <div className="overflow-hidden rounded-card border border-border bg-surface" role="status" aria-label="Loading">
+  <div className="overflow-hidden rounded-card border border-border bg-surface shadow-sm" role="status" aria-label="Loading">
     <div className="flex gap-4 border-b border-border bg-surface-2 px-4 py-3">
       {Array.from({ length: cols }).map((_, i) => (
         <Skeleton key={i} className="h-3 flex-1" />

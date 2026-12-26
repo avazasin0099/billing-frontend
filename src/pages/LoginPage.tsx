@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/card';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Tabs } from '@/components/ui/page';
 import { BrandMark } from '@/components/layout/sidebar';
+import { AuthShell } from '@/components/layout/auth-shell';
 import { api } from '@/services/api-client';
 import { storeLoginSession } from '@/lib/session';
 import { refreshCachedShopAfterSignIn } from '@/lib/shop-sync';
@@ -92,15 +93,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-6 sm:py-10">
+    <AuthShell>
       <main className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <BrandMark />
+          <span className="lg:hidden">
+            <BrandMark />
+          </span>
           <h1 className="mt-3 text-xl font-semibold text-fg">Sign in to Bill Pro</h1>
           <p className="mt-1 text-sm text-fg-muted">Billing, stock and GST for your shop</p>
         </div>
 
-        <div className="rounded-card border border-border bg-surface p-6 shadow-sm">
+        <div className="rounded-card border border-border bg-surface p-6 shadow-md">
           <Tabs<LoginMode>
             label="Sign-in method"
             fullWidth
@@ -212,6 +215,6 @@ export default function LoginPage() {
           </Link>
         </p>
       </main>
-    </div>
+    </AuthShell>
   );
 }
