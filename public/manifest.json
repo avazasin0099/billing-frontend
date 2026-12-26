@@ -1,6 +1,6 @@
 {
-  "name": "Bill Pro - Billing, Stock & GST",
-  "short_name": "Bill Pro",
+  "name": "Hisabrakshak - Billing, Inventory & GST",
+  "short_name": "Hisabrakshak",
   "description": "Billing, inventory and GST application for retail shops",
   "start_url": "/dashboard",
   "display": "standalone",
@@ -11,7 +11,7 @@
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

@@ -447,7 +447,7 @@ export const PartyDirectory: React.FC<{ kind: Kind }> = ({ kind }) => {
             {!editingId && (
               <Input
                 label={kind === 'customer' ? 'Opening udhaar (₹)' : 'Opening amount you owe (₹)'}
-                hint="Balance carried over from before using Bill Pro."
+                hint="Balance carried over from before using Hisabrakshak."
                 type="number"
                 value={form.openingBalance}
                 onChange={(e) => set('openingBalance', e.target.value === '' ? '' : Number(e.target.value))}

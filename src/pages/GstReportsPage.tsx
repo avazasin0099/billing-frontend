@@ -83,7 +83,7 @@ export default function GstReportsPage() {
           Cess: n(inv.cessAmount),
           'Invoice total': n(inv.totalAmount),
         }));
-      await downloadExcel(`BillPro-GST-summary-${selectedMonth}.xlsx`, {
+      await downloadExcel(`Hisabrakshak-GST-summary-${selectedMonth}.xlsx`, {
         Summary: summary,
         'Rate-wise': rateWise,
         'B2B invoices': invoiceRows(gstData.b2bInvoices),

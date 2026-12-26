@@ -254,7 +254,7 @@ export default function PaymentsPage() {
 
           <div className="flex items-start gap-2 rounded-card border border-info/30 bg-info-soft p-3 text-sm text-fg">
             <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
-            Bill Pro only records payments — it does not collect money or store bank details.
+            Hisabrakshak only records payments — it does not collect money or store bank details.
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

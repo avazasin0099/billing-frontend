@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/card';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Tabs } from '@/components/ui/page';
-import { BrandMark } from '@/components/layout/sidebar';
 import { AuthShell } from '@/components/layout/auth-shell';
 import { api } from '@/services/api-client';
 import { storeLoginSession } from '@/lib/session';
@@ -96,10 +95,10 @@ export default function LoginPage() {
     <AuthShell>
       <main className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="lg:hidden">
-            <BrandMark />
-          </span>
-          <h1 className="mt-3 text-xl font-semibold text-fg">Sign in to Bill Pro</h1>
+          {/* Full logo on small screens (the brand panel shows it on large ones) */}
+          <img src="/brand/hisabrakshak-logo-light.svg" alt="Hisabrakshak: Billing, Inventory, GST" className="mb-2 h-20 w-auto dark:hidden lg:hidden" />
+          <img src="/brand/hisabrakshak-logo-dark.svg" alt="Hisabrakshak: Billing, Inventory, GST" className="mb-2 hidden h-20 w-auto dark:block lg:!hidden" />
+          <h1 className="mt-3 text-xl font-semibold text-fg">Sign in to Hisabrakshak</h1>
           <p className="mt-1 text-sm text-fg-muted">Billing, stock and GST for your shop</p>
         </div>
 

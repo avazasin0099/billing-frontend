@@ -86,7 +86,7 @@ export default function StaffPage() {
       <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Staff & roles"
-          description="Who can use Bill Pro at this shop, and what each role can do."
+          description="Who can use Hisabrakshak at this shop, and what each role can do."
           actions={
             isOwner && (
               <Button onClick={openAdd}>

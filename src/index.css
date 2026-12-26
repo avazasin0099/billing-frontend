@@ -8,7 +8,7 @@
 /*  rgb(var(--x) / <alpha-value>) opacity utilities keep working.      */
 /* ------------------------------------------------------------------ */
 /*
- * Brand palette: Black #000000 · Violet #7E38ED · White #FFFFFF · Lime #C6FF34
+ * Hisabrakshak brand palette: Violet #7E38ED · Navy #1A1033 · Amber #FBBF24 (logo) · Lime #C6FF34 · White
  *
  *   Neutrals  — cool slate greys (SaaS standard). Text is slate-900, not pure black, which
  *               is easier on the eyes in long sessions. Layered surfaces, 1px borders, soft shadows.
@@ -44,6 +44,11 @@
     --highlight: 198 255 52;      /* Lime #C6FF34 — fill only   */
     --highlight-fg: 0 0 0;        /* text on lime               Black   */
 
+    /* Hisabrakshak logo colours */
+    --brand-word: 126 56 237;     /* "rakshak" in the wordmark  #7E38ED */
+    --brand-ink: 26 16 51;        /* logo navy, brand panels    #1A1033 (fixed in both themes) */
+    --brand-amber: 251 191 36;    /* logo check circle          #FBBF24 (fixed in both themes) */
+
     --success: 21 128 61;         /* green-700 */
     --success-soft: 240 253 244;  /* green-50  */
     --warning: 180 83 9;          /* amber-700 */
@@ -75,6 +80,10 @@
 
     --highlight: 198 255 52;      /* Lime */
     --highlight-fg: 0 0 0;
+
+    --brand-word: 185 139 250;    /* #B98BFA lavender, as in the dark logo (7:1 on surface) */
+    --brand-ink: 26 16 51;
+    --brand-amber: 251 191 36;
 
     --success: 74 222 128;        /* green-400 */
     --success-soft: 5 46 22;      /* green-950 */

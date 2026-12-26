@@ -106,7 +106,7 @@ export default function ReportsPage() {
         Balance: n(inv.balanceAmount),
         Status: inv.paymentStatus || '',
       }));
-      await downloadExcel(`BillPro-Sales-summary-${startDate}-to-${endDate}.xlsx`, {
+      await downloadExcel(`Hisabrakshak-Sales-summary-${startDate}-to-${endDate}.xlsx`, {
         Summary: summary,
         'Payment methods': payments,
         Invoices: invoices,

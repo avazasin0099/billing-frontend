@@ -33,6 +33,8 @@ export default {
         // Lime highlight — fills only, always with `text-highlight-fg` (black).
         highlight: { DEFAULT: withAlpha('--highlight'), fg: withAlpha('--highlight-fg') },
         ring: withAlpha('--ring'),
+        // Hisabrakshak logo colours: wordmark violet/lavender, logo navy, logo amber.
+        brand: { word: withAlpha('--brand-word'), ink: withAlpha('--brand-ink'), amber: withAlpha('--brand-amber') },
         success: { DEFAULT: withAlpha('--success'), soft: withAlpha('--success-soft') },
         warning: { DEFAULT: withAlpha('--warning'), soft: withAlpha('--warning-soft') },
         danger: {

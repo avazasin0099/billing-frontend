@@ -529,7 +529,7 @@ export const A4Invoice: React.FC<{
           <div style={{ flex: 1, borderTop: `1.5px solid ${C.accent}` }} />
         </div>
         <div style={{ marginTop: 10, textAlign: 'center', fontSize: 9.5, color: C.muted, letterSpacing: 0.2 }}>
-          Generated with <span style={{ fontWeight: 700 }}>Bill Pro</span> · Billing, Stock &amp; GST
+          Generated with <span style={{ fontWeight: 700 }}>Hisabrakshak</span> · Billing, Inventory &amp; GST
         </div>
       </div>
     </div>

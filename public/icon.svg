@@ -1,9 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bill Pro">
-  <rect width="64" height="64" rx="14" fill="#7E38ED"/>
-  <g transform="translate(14 14) scale(1.5)" fill="none" stroke="#C6FF34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
-    <path d="M8 7h8"/>
-    <path d="M12 17.5 8 15h1a4 4 0 0 0 0-8"/>
-    <path d="M8 11h8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 2 66 70" role="img" aria-label="Hisabrakshak">
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-10" y="-10" width="100" height="100">
+      <rect x="-10" y="-10" width="100" height="100" fill="#fff"/>
+      <circle cx="54" cy="55" r="14.5" fill="#000"/>
+    </mask>
+  </defs>
+  <g transform="rotate(-6 36 36)">
+    <g mask="url(#cut)">
+      <path d="M16 8H56V62L48 67 40 62 32 67 24 62 16 67Z" fill="#7E38ED" stroke="#7E38ED" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M25 17H47M25 24H47M28 17H34C45 17 45 31 34 31H28L40 46" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M23 54H35" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.6"/>
+    </g>
+    <circle cx="54" cy="55" r="11" fill="#FBBF24"/>
+    <path d="M49 55 53 59 60 51" fill="none" stroke="#1A1033" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

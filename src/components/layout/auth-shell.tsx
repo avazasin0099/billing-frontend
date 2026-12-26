@@ -1,6 +1,5 @@
 import React from 'react';
 import { BarChart3, Boxes, CloudOff, ReceiptIndianRupee, ShieldCheck } from 'lucide-react';
-import { BrandMark } from './sidebar';
 
 const FEATURES = [
   { icon: ReceiptIndianRupee, title: 'Fast counter billing', text: 'GST bills in seconds, printed on A4 or thermal paper.' },
@@ -15,8 +14,9 @@ const FEATURES = [
  */
 export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="flex min-h-screen bg-canvas">
-    <aside className="relative hidden w-[42%] max-w-xl shrink-0 overflow-hidden bg-primary text-primary-fg lg:block">
-      {/* Faint grid texture: decoration only */}
+    <aside className="relative hidden w-[42%] max-w-xl shrink-0 overflow-hidden bg-brand-ink text-white lg:block">
+      {/* Soft violet glow from the logo colour, then a faint grid: decoration only */}
+      <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-primary/30 blur-3xl" aria-hidden="true" />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.08]"
         style={{
@@ -29,12 +29,8 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
         aria-hidden="true"
       />
       <div className="sticky top-0 flex h-screen flex-col justify-between p-10 xl:p-12">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-control bg-white/10 p-0.5">
-            <BrandMark />
-          </span>
-          <span className="text-lg font-bold tracking-tight">Bill Pro</span>
-        </div>
+        {/* Official logo, dark-background version */}
+        <img src="/brand/hisabrakshak-logo-dark.svg" alt="Hisabrakshak: Billing, Inventory, GST" className="-ml-3 h-28 w-auto self-start" />
 
         <div>
           <h2 className="max-w-md text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
@@ -44,7 +40,7 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
             {FEATURES.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-white/10 ring-1 ring-inset ring-white/20">
-                  <Icon className="size-5 text-highlight" aria-hidden="true" />
+                  <Icon className="size-5 text-brand-amber" aria-hidden="true" />
                 </span>
                 <span>
                   <span className="block font-semibold">{title}</span>
@@ -56,7 +52,7 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
         </div>
 
         <p className="flex items-center gap-2 text-sm text-white/90">
-          <ShieldCheck className="size-4 text-highlight" aria-hidden="true" />
+          <ShieldCheck className="size-4 shrink-0 text-brand-amber" aria-hidden="true" />
           Your data stays private to your shop. Staff see only what their role allows.
         </p>
       </div>

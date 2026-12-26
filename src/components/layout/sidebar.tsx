@@ -25,6 +25,7 @@ import { hasRole, MANAGER_ROLES, useSession } from '@/lib/session';
 import { useOnlineStatus } from '@/lib/use-online';
 import type { UserRole } from '@/types';
 import { IconButton } from '../ui/button';
+import { LogoMark, Wordmark } from '../brand/logo';
 
 type NavItem = { name: string; href: string; icon: React.ElementType; roles?: UserRole[] };
 type NavGroup = { id: string; label: string; items: NavItem[] };
@@ -107,17 +108,9 @@ const NavLink: React.FC<{ item: NavItem; active: boolean; onNavigate?: () => voi
   );
 };
 
-/** Flat product mark — a solid primary square with a standard icon (no gradient / glow). */
-export const BrandMark: React.FC<{ size?: 'sm' | 'md' }> = ({ size = 'md' }) => (
-  <span
-    className={cn(
-      'flex shrink-0 items-center justify-center rounded-control bg-primary text-highlight shadow-sm ring-1 ring-inset ring-white/15',
-      size === 'md' ? 'size-9' : 'size-8'
-    )}
-    aria-hidden="true"
-  >
-    <Receipt className={size === 'md' ? 'size-5' : 'size-4'} />
-  </span>
+/** The Hisabrakshak logo mark (tilted receipt with ₹ and check). */
+export const BrandMark: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => (
+  <LogoMark className={size === 'lg' ? 'size-12' : size === 'md' ? 'size-10' : 'size-8'} />
 );
 
 export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> = ({ mobileOpen = false, onClose }) => {
@@ -174,11 +167,11 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
         )}
       >
         <div className="flex h-16 items-center justify-between gap-3 border-b border-border px-4">
-          <Link to="/dashboard" className="flex items-center gap-2.5 rounded-control" onClick={onClose}>
+          <Link to="/dashboard" className="flex items-center gap-2.5 rounded-control" onClick={onClose} aria-label="Hisabrakshak, go to dashboard">
             <BrandMark />
             <span className="leading-tight">
-              <span className="block text-[15px] font-bold tracking-tight text-fg">Bill Pro</span>
-              <span className="block text-xs text-fg-subtle">Billing, stock &amp; GST</span>
+              <Wordmark className="block text-[17px] leading-tight" />
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-fg-subtle">Billing · Inventory · GST</span>
             </span>
           </Link>
           <IconButton label="Close menu" size="sm" className="lg:hidden" onClick={onClose}>
