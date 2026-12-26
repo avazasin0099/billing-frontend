@@ -1,4 +1,5 @@
 import React from 'react';
+import { SignatureMark, OwnerNameBlock } from './owner-signature';
 import { cn } from '@/lib/utils';
 import { stateName } from '@/lib/indian-states';
 
@@ -10,6 +11,8 @@ export interface A4ShopInfo {
   gstin?: string;
   state?: string;
   stateCode?: string;
+  /** Owner's name, printed in the middle of the automatic shop stamp. */
+  ownerName?: string;
   settings?: any;
 }
 
@@ -216,16 +219,12 @@ export const A4Invoice: React.FC<{
           'Goods once sold will not be taken back or exchanged.',
           `All disputes are subject to the jurisdiction of ${shopState || 'the local courts'}.`,
           'Interest @ 18% p.a. will be charged on overdue payments.',
-          // A stamp alone is not a signature, so the note stays true with only a stamp.
-          settings.invoiceSignature
-            ? 'This is a computer generated invoice.'
-            : 'This is a computer generated invoice and does not require a physical signature (unless stated otherwise).',
+          'This is a computer generated invoice and does not require a physical signature (unless stated otherwise).',
         ];
 
-  const stamp: string = settings.invoiceStamp || '';
-  const signature: string = settings.invoiceSignature || '';
-  const inkFilter = mono ? 'grayscale(1)' : undefined;
-
+  /** Height above both signature lines: fits the owner's signature (equal, so the lines align). */
+  const SIGN_AREA = 50;
+  const ownerName = (shop?.ownerName || '').trim();
   const headSep = `1px solid ${C.headSep}`;
   const vRule = `1px solid ${C.border}`;
   const th: React.CSSProperties = { padding: '9px 8px', fontWeight: 700, fontSize: 12, color: C.headFg, lineHeight: 1.15 };
@@ -477,57 +476,46 @@ export const A4Invoice: React.FC<{
                 [`For ${shopName}`, 'Authorized Signatory'],
                 ['Customer Signature', '(Name & Seal, if any)'],
               ].map(([head, foot], i) => (
-                <div key={head} style={{ textAlign: 'center', padding: '0 14px', borderLeft: i === 1 ? `1px solid ${C.border}` : undefined }}>
-                  <div style={{ color: C.accent, fontWeight: 700 }}>{head}</div>
-                  {i === 0 && (stamp || signature) ? (
+                <div
+                  key={head}
+                  style={{
+                    textAlign: 'center',
+                    padding: '0 14px',
+                    borderLeft: i === 1 ? `1px solid ${C.border}` : undefined,
+                    // The heading takes the spare height, so both signature lines stay level
+                    // even when a long shop name wraps onto two lines.
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ color: C.accent, fontWeight: 700, flex: 1 }}>{head}</div>
+                  {i === 0 && ownerName ? (
+                    // The owner's signature on the line, then their name in capitals and title.
                     <div
                       style={{
-                        // Signature on the left, stamp on the right, both inside the box.
-                        // Same 44px as the blank signature line: adding images never makes the bill longer.
-                        height: 44,
+                        height: SIGN_AREA,
                         borderBottom: `1px solid ${C.ink}`,
                         margin: '0 6px',
                         display: 'flex',
                         alignItems: 'flex-end',
-                        justifyContent: stamp && signature ? 'space-between' : 'center',
-                        gap: 6,
+                        justifyContent: 'center',
+                        paddingBottom: 3,
                         overflow: 'hidden',
                       }}
                     >
-                      {signature && (
-                        <img
-                          src={signature}
-                          alt=""
-                          style={{
-                            minWidth: 0,
-                            maxWidth: stamp ? 'calc(100% - 50px)' : '90%',
-                            maxHeight: 40,
-                            objectFit: 'contain',
-                            marginBottom: 2,
-                            filter: inkFilter,
-                          }}
-                        />
-                      )}
-                      {stamp && (
-                        <img
-                          src={stamp}
-                          alt=""
-                          style={{
-                            flexShrink: 0,
-                            alignSelf: 'center',
-                            maxWidth: 44,
-                            maxHeight: 44,
-                            objectFit: 'contain',
-                            opacity: 0.9,
-                            filter: inkFilter,
-                          }}
-                        />
-                      )}
+                      <SignatureMark ownerName={ownerName} mono={mono} />
                     </div>
                   ) : (
-                    <div style={{ height: 44, borderBottom: `1px solid ${C.ink}`, margin: '0 6px' }} />
+                    <div style={{ height: SIGN_AREA, borderBottom: `1px solid ${C.ink}`, margin: '0 6px' }} />
                   )}
-                  <div style={{ marginTop: 5, fontSize: 11.5 }}>{foot}</div>
+                  {/* Same height under both lines (two lines of text), so the lines stay level. */}
+                  <div style={{ marginTop: 5, minHeight: 32 }}>
+                    {i === 0 && ownerName ? (
+                      <OwnerNameBlock ownerName={ownerName} accent={C.accent} muted={C.muted} />
+                    ) : (
+                      <div style={{ fontSize: 11.5 }}>{foot}</div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

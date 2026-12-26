@@ -27,7 +27,7 @@ export type ShopCacheResult = 'saved' | 'saved-without-images' | 'saved-basic' |
 const IMAGE_DROP_ORDER = ['invoiceSignature', 'invoiceStamp', 'invoiceLogo'] as const;
 
 /** Fields billing and printing cannot do without (state code drives the CGST/SGST vs IGST split). */
-const ESSENTIAL_SHOP_KEYS = ['id', 'name', 'gstin', 'stateCode', 'state', 'phone', 'email', 'address'] as const;
+const ESSENTIAL_SHOP_KEYS = ['id', 'name', 'gstin', 'stateCode', 'state', 'phone', 'email', 'address', 'ownerName'] as const;
 
 const tryGet = (key: string): string | null => {
   try {

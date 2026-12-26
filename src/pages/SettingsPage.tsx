@@ -9,7 +9,8 @@ import { toast } from '@/components/ui/toast';
 import { api } from '@/services/api-client';
 import { applyTheme, getStoredTheme, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { saveCachedShop, shopCacheWarning, useSession } from '@/lib/session';
+import { saveCachedShop, shopCacheWarning } from '@/lib/session';
+import { SignatureMark, OwnerNameBlock } from '@/components/billing/owner-signature';
 
 type PrinterWidth = '3inch' | '2inch' | 'a4';
 
@@ -187,10 +188,8 @@ function ImageUpload({
 
 // Signature and stamp photos: keep enough detail for print and drop the white paper.
 // Capped at 120 KB each so logo + stamp + signature stay well inside the browser's storage.
-const INK_IMAGE: ResizeImageOptions = { maxSize: 480, maxBytes: 120_000, transparentWhite: true };
 
 export default function SettingsPage() {
-  const { isOwner } = useSession();
   // Start EMPTY and load the real shop. (Previously these were pre-filled with a demo shop,
   // and saving without a successful load wrote that fake GSTIN/address onto the real shop.)
   const [shopName, setShopName] = useState('');
@@ -199,8 +198,8 @@ export default function SettingsPage() {
   const [invoiceTagline, setInvoiceTagline] = useState('');
   const [invoiceTerms, setInvoiceTerms] = useState('');
   const [invoiceLogo, setInvoiceLogo] = useState('');
-  const [invoiceStamp, setInvoiceStamp] = useState('');
-  const [invoiceSignature, setInvoiceSignature] = useState('');
+  // For the signature preview (drawn from the owner's name, nothing is uploaded).
+  const [ownerName, setOwnerName] = useState('');
   const [address, setAddress] = useState('');
   const [gstin, setGstin] = useState('');
   const [printerWidth, setPrinterWidth] = useState<PrinterWidth>('3inch');
@@ -227,8 +226,6 @@ export default function SettingsPage() {
           shopId: shop?.id ?? null,
           images: {
             invoiceLogo: shop?.settings?.invoiceLogo || '',
-            invoiceStamp: shop?.settings?.invoiceStamp || '',
-            invoiceSignature: shop?.settings?.invoiceSignature || '',
           },
         };
         setShopName(shop?.name || '');
@@ -237,8 +234,7 @@ export default function SettingsPage() {
         setInvoiceTagline(shop?.settings?.invoiceTagline || '');
         setInvoiceTerms(shop?.settings?.invoiceTerms || '');
         setInvoiceLogo(shop?.settings?.invoiceLogo || '');
-        setInvoiceStamp(shop?.settings?.invoiceStamp || '');
-        setInvoiceSignature(shop?.settings?.invoiceSignature || '');
+        setOwnerName(shop?.ownerName || '');
         setAddress(shop?.address || '');
         setGstin(shop?.gstin || '');
         setPrinterWidth(shop?.settings?.thermalPrinterWidth || '3inch');
@@ -272,14 +268,14 @@ export default function SettingsPage() {
       toast.error('Settings not saved', 'You switched shop or account in another tab. Reload this page, then make your changes again.');
       return;
     }
-    // Only the images changed on this page (stamp and signature only for the owner).
+    // Only the images changed on this page.
     const changedImages: Record<string, string> = {};
-    const images: Record<string, string> = { invoiceLogo, ...(isOwner ? { invoiceStamp, invoiceSignature } : {}) };
+    const images: Record<string, string> = { invoiceLogo };
     for (const [key, value] of Object.entries(images)) {
       if (value !== loaded.current.images[key]) changedImages[key] = value;
     }
     // What the form showed when Save was clicked (an image may be picked while this save runs).
-    const shown = { invoiceLogo, invoiceStamp, invoiceSignature };
+    const shown = { invoiceLogo };
     setIsSaving(true);
     try {
       const updated = await api.patch('/staff/settings', {
@@ -322,15 +318,11 @@ export default function SettingsPage() {
       if (updated?.settings) {
         const saved = {
           invoiceLogo: updated.settings.invoiceLogo || '',
-          invoiceStamp: updated.settings.invoiceStamp || '',
-          invoiceSignature: updated.settings.invoiceSignature || '',
         };
         loaded.current.images = saved;
         // Only where the form still shows what was sent: an image picked during the save stays
         // (it differs from the new baseline, so the next save sends it).
         setInvoiceLogo((cur) => (cur === shown.invoiceLogo ? saved.invoiceLogo : cur));
-        setInvoiceStamp((cur) => (cur === shown.invoiceStamp ? saved.invoiceStamp : cur));
-        setInvoiceSignature((cur) => (cur === shown.invoiceSignature ? saved.invoiceSignature : cur));
       } else {
         loaded.current.images = { ...loaded.current.images, ...changedImages };
       }
@@ -448,43 +440,29 @@ export default function SettingsPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Stamp className="size-5 text-fg-subtle" aria-hidden="true" />
-                  Stamp &amp; signature on bills
+                  Owner signature on bills
                 </CardTitle>
               </CardHeader>
               {isLoading ? (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <Skeleton className="h-24" />
-                  <Skeleton className="h-24" />
-                </div>
+                <Skeleton className="h-28" />
               ) : (
-                <div className="space-y-4">
+                <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+                  {ownerName ? (
+                    // Same look as on the bill (fixed colours: the bill is always printed on white).
+                    <div className="w-56 shrink-0 rounded-card border border-border bg-white px-4 pb-3 pt-2 text-center text-[#1f2a44]">
+                      <div className="border-b border-[#1f2a44] pb-1">
+                        <SignatureMark ownerName={ownerName} />
+                      </div>
+                      <div className="mt-1.5">
+                        <OwnerNameBlock ownerName={ownerName} accent="#5b21b6" muted="#4b5563" />
+                      </div>
+                    </div>
+                  ) : null}
                   <p className="text-sm text-fg-muted">
-                    Printed above "Authorized Signatory" at the bottom of every A4 invoice and its PDF.
+                    {ownerName
+                      ? `Made automatically from the owner's name (${ownerName}) and printed above "Owner & Authorized Signatory" at the bottom of every A4 invoice and its PDF.`
+                      : "The owner's name could not be loaded, so bills show a blank signature line for now."}
                   </p>
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    <ImageUpload
-                      label="Shop stamp / seal"
-                      noun="stamp"
-                      hint="Stamp it on white paper, photograph it and crop to the paper. The paper is removed."
-                      value={invoiceStamp}
-                      onChange={setInvoiceStamp}
-                      onBusyChange={onUploadBusy}
-                      readOnlyReason={isOwner ? undefined : 'Only the shop owner can change the stamp.'}
-                      resizeOptions={INK_IMAGE}
-                      previewClassName="size-24"
-                    />
-                    <ImageUpload
-                      label="Signature"
-                      noun="signature"
-                      hint="Sign on white paper, photograph it and crop to the paper. The paper is removed."
-                      value={invoiceSignature}
-                      onChange={setInvoiceSignature}
-                      onBusyChange={onUploadBusy}
-                      readOnlyReason={isOwner ? undefined : 'Only the shop owner can change the signature.'}
-                      resizeOptions={INK_IMAGE}
-                      previewClassName="h-24 w-36"
-                    />
-                  </div>
                 </div>
               )}
             </Card>

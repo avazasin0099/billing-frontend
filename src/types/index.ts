@@ -28,6 +28,8 @@ export interface Shop {
   gstin?: string;
   phone?: string;
   address?: string;
+  /** Owner's name (printed on the automatic shop stamp). */
+  ownerName?: string;
   settings?: any;
 }
 
